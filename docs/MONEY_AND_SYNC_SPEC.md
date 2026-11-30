@@ -24,7 +24,7 @@ Both Vue (offline) and Laravel (online) MUST follow the exact same order of oper
    - Fixed discount: subtracted directly in integer cents (clamped at `0`).
    - Percentage discount: computed in integer basis points (`bps`, where `100% = 10000`, `15% = 1500`) using **Half-Up Rounding** (`floor((amount * bps + 5000) / 10000)` for non-negative values).
 3. **Cart Discount:** Applied after line discounts using the same basis-point Half-Up formula.
-4. **Tax Calculation:** Pick **one** tax mode per shop configuration (tax-inclusive or tax-exclusive, per-line or on-subtotal) and use the exact same integer Half-Up formula on both sides.
+4. **Tax Calculation:** This shop is configured as **tax-inclusive** (`shop_settings.tax_mode = 'inclusive'`, where display prices already include tax) using the exact same integer Half-Up formula on both sides.
 5. **Grand Total:** Sum of net lines + tax (if tax-exclusive) + optional donation/round-up.
 
 > **Important:** Do not rely on `Math.round()` in JS vs `round()` in PHP on negative numbers or floats, as their tie-breaking rules differ. Use an explicit integer helper `roundHalfUpDiv(numerator, denominator)` implemented identically in both PHP and JS.
