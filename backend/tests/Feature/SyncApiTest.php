@@ -1,0 +1,203 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\SaleStatus;
+use App\Enums\ShiftStatus;
+use App\Models\AuditLog;
+use App\Models\Device;
+use App\Models\ProductVariant;
+use App\Models\Sale;
+use App\Models\Shift;
+use App\Models\StockMovement;
+use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+class SyncApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(DatabaseSeeder::class);
+    }
+
+    public function test_shift_sync_is_idempotent_and_calculates_expected_cash_on_close(): void
+    {
+        $cashier = User::query()->where('email', 'cashier@conservation-pos.local')->firstOrFail();
+        $device = Device::query()->where('code', 'REG1')->firstOrFail();
+        $variant = ProductVariant::query()->where('sku', 'MAG-HB-01')->firstOrFail();
+        $shiftId = (string) Str::uuid();
+
+        // 1. Open shift offline and sync
+        $openPayload = [
+            'shifts' => [[
+                'id' => $shiftId,
+                'device_id' => $device->id,
+                'status' => ShiftStatus::Open->value,
+                'opening_float_cents' => 10000,
+                'opened_at' => now()->subHours(2)->toIso8601String(),
+            ]],
+        ];
+
+        $this->actingAs($cashier, 'sanctum')
+            ->postJson('/api/sync/shifts', $openPayload)
+            ->assertOk()
+            ->assertJsonPath('results.0.status', 'created');
+
+        // Retrying open shift is idempotent
+        $this->actingAs($cashier, 'sanctum')
+            ->postJson('/api/sync/shifts', $openPayload)
+            ->assertOk()
+            ->assertJsonPath('results.0.status', 'duplicate');
+
+        // 2. Sync a cash sale of 2400 cents inside that shift
+        $this->actingAs($cashier, 'sanctum')
+            ->postJson('/api/sync/sales', [
+                'sales' => [$this->buildSalePayload($device->id, $shiftId, $variant, 2, 2400)],
+            ])
+            ->assertOk()
+            ->assertJsonPath('results.0.status', 'created');
+
+        // 3. Close shift with blind counted cash of 12500 (100 cents over expected 12400)
+        $closePayload = [
+            'shifts' => [[
+                'id' => $shiftId,
+                'device_id' => $device->id,
+                'status' => ShiftStatus::Closed->value,
+                'opening_float_cents' => 10000,
+                'counted_cash_cents' => 12500,
+                'opened_at' => now()->subHours(2)->toIso8601String(),
+                'closed_at' => now()->toIso8601String(),
+            ]],
+        ];
+
+        $this->actingAs($cashier, 'sanctum')
+            ->postJson('/api/sync/shifts', $closePayload)
+            ->assertOk()
+            ->assertJsonPath('results.0.status', 'updated')
+            ->assertJsonPath('results.0.shift.expected_cash_cents', 12400)
+            ->assertJsonPath('results.0.shift.counted_cash_cents', 12500)
+            ->assertJsonPath('results.0.shift.variance_cents', 100);
+
+        // Retrying close does not mutate the closed shift
+        $this->actingAs($cashier, 'sanctum')
+            ->postJson('/api/sync/shifts', $closePayload)
+            ->assertOk()
+            ->assertJsonPath('results.0.status', 'duplicate');
+
+        $this->assertSame(1, Shift::query()->count());
+    }
+
+    public function test_sale_sync_is_idempotent_and_deducts_stock_once(): void
+    {
+        $cashier = User::query()->where('email', 'cashier@conservation-pos.local')->firstOrFail();
+        $device = Device::query()->where('code', 'REG1')->firstOrFail();
+        $variant = ProductVariant::query()->where('sku', 'MAG-HB-01')->firstOrFail();
+
+        $initialStock = $variant->stockOnHand();
+        $payload = ['sales' => [$this->buildSalePayload($device->id, null, $variant, 3, 3600)]];
+
+        $this->actingAs($cashier, 'sanctum')
+            ->postJson('/api/sync/sales', $payload)
+            ->assertOk()
+            ->assertJsonPath('results.0.status', 'created')
+            ->assertJsonPath('results.0.sync_discrepancy', false);
+
+        // Retry exact same payload: must not duplicate sale or double-deduct stock
+        $this->actingAs($cashier, 'sanctum')
+            ->postJson('/api/sync/sales', $payload)
+            ->assertOk()
+            ->assertJsonPath('results.0.status', 'duplicate');
+
+        $this->assertSame(1, Sale::query()->count());
+        $this->assertSame($initialStock - 3, $variant->stockOnHand());
+        $this->assertSame(1, StockMovement::query()->where('reference_type', Sale::class)->count());
+    }
+
+    public function test_sale_sync_preserves_client_total_and_logs_audit_on_discrepancy(): void
+    {
+        $cashier = User::query()->where('email', 'cashier@conservation-pos.local')->firstOrFail();
+        $device = Device::query()->where('code', 'REG1')->firstOrFail();
+        $variant = ProductVariant::query()->where('sku', 'MAG-HB-01')->firstOrFail();
+
+        // Real total for 2 * 1200 = 2400, but offline client sent 2399
+        $salePayload = $this->buildSalePayload($device->id, null, $variant, 2, 2399);
+
+        $this->actingAs($cashier, 'sanctum')
+            ->postJson('/api/sync/sales', ['sales' => [$salePayload]])
+            ->assertOk()
+            ->assertJsonPath('results.0.status', 'created')
+            ->assertJsonPath('results.0.sync_discrepancy', true);
+
+        $sale = Sale::query()->findOrFail($salePayload['id']);
+        // Receipt total MUST NOT be mutated
+        $this->assertSame(2399, $sale->grand_total_cents);
+        $this->assertSame(2400, $sale->server_calculated_total_cents);
+        $this->assertTrue($sale->sync_discrepancy);
+
+        $this->assertDatabaseHas('audit_logs', [
+            'event_type' => 'sync_discrepancy',
+            'auditable_type' => Sale::class,
+            'auditable_id' => $sale->id,
+        ]);
+        $this->assertSame(1, AuditLog::query()->where('event_type', 'sync_discrepancy')->count());
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function buildSalePayload(
+        string $deviceId,
+        ?string $shiftId,
+        ProductVariant $variant,
+        int $qty,
+        int $grandTotalCents,
+    ): array {
+        $subtotal = $variant->price_cents * $qty;
+
+        return [
+            'id' => (string) Str::uuid(),
+            'receipt_number' => 'REG1-'.strtoupper(Str::random(6)),
+            'device_id' => $deviceId,
+            'shift_id' => $shiftId,
+            'status' => SaleStatus::Completed->value,
+            'currency_code' => 'MYR',
+            'tax_mode' => 'inclusive',
+            'subtotal_cents' => $subtotal,
+            'discount_total_cents' => 0,
+            'tax_total_cents' => 0,
+            'donation_cents' => 0,
+            'grand_total_cents' => $grandTotalCents,
+            'paid_total_cents' => $grandTotalCents,
+            'change_cents' => 0,
+            'sold_at' => now()->toIso8601String(),
+            'items' => [[
+                'id' => (string) Str::uuid(),
+                'product_variant_id' => $variant->id,
+                'is_custom_item' => false,
+                'product_name_snapshot' => $variant->product->name,
+                'variant_name_snapshot' => $variant->name,
+                'sku_snapshot' => $variant->sku,
+                'quantity' => $qty,
+                'unit_price_cents' => $variant->price_cents,
+                'unit_cost_cents' => $variant->cost_cents,
+                'discount_cents' => 0,
+                'tax_rate_bps' => 0,
+                'tax_cents' => 0,
+                'line_total_cents' => $subtotal,
+            ]],
+            'payments' => [[
+                'id' => (string) Str::uuid(),
+                'method' => 'cash',
+                'amount_cents' => $grandTotalCents,
+                'tendered_cents' => $grandTotalCents,
+                'paid_at' => now()->toIso8601String(),
+            ]],
+        ];
+    }
+}
