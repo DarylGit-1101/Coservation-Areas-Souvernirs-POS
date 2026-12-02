@@ -98,9 +98,17 @@ class SyncApiTest extends TestCase
         $cashier = User::query()->where('email', 'cashier@conservation-pos.local')->firstOrFail();
         $device = Device::query()->where('code', 'REG1')->firstOrFail();
         $variant = ProductVariant::query()->where('sku', 'MAG-HB-01')->firstOrFail();
+        $shift = Shift::query()->create([
+            'id' => (string) Str::uuid(),
+            'device_id' => $device->id,
+            'opened_by_user_id' => $cashier->id,
+            'status' => ShiftStatus::Open,
+            'opening_float_cents' => 10000,
+            'opened_at' => now()->subHour(),
+        ]);
 
         $initialStock = $variant->stockOnHand();
-        $payload = ['sales' => [$this->buildSalePayload($device->id, null, $variant, 3, 3600)]];
+        $payload = ['sales' => [$this->buildSalePayload($device->id, $shift->id, $variant, 3, 3600)]];
 
         $this->actingAs($cashier, 'sanctum')
             ->postJson('/api/sync/sales', $payload)
@@ -124,9 +132,17 @@ class SyncApiTest extends TestCase
         $cashier = User::query()->where('email', 'cashier@conservation-pos.local')->firstOrFail();
         $device = Device::query()->where('code', 'REG1')->firstOrFail();
         $variant = ProductVariant::query()->where('sku', 'MAG-HB-01')->firstOrFail();
+        $shift = Shift::query()->create([
+            'id' => (string) Str::uuid(),
+            'device_id' => $device->id,
+            'opened_by_user_id' => $cashier->id,
+            'status' => ShiftStatus::Open,
+            'opening_float_cents' => 10000,
+            'opened_at' => now()->subHour(),
+        ]);
 
         // Real total for 2 * 1200 = 2400, but offline client sent 2399
-        $salePayload = $this->buildSalePayload($device->id, null, $variant, 2, 2399);
+        $salePayload = $this->buildSalePayload($device->id, $shift->id, $variant, 2, 2399);
 
         $this->actingAs($cashier, 'sanctum')
             ->postJson('/api/sync/sales', ['sales' => [$salePayload]])

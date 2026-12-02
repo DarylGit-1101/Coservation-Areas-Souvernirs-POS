@@ -36,7 +36,7 @@ class SaleSyncController extends Controller
             'sales.*.id' => ['required', 'uuid'],
             'sales.*.receipt_number' => ['required', 'string', 'max:64'],
             'sales.*.device_id' => ['required', 'uuid', 'exists:devices,id'],
-            'sales.*.shift_id' => ['nullable', 'uuid', 'exists:shifts,id'],
+            'sales.*.shift_id' => ['required', 'uuid', 'exists:shifts,id'],
             'sales.*.cashier_id' => ['nullable', 'integer', 'exists:users,id'],
             'sales.*.status' => ['nullable', Rule::enum(SaleStatus::class)],
             'sales.*.currency_code' => ['required', 'string', 'size:3'],

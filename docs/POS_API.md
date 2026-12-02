@@ -121,7 +121,7 @@ Uploads shifts that were opened or closed on a device (online or offline).
 ### `POST /api/sync/sales` *(Protected)*
 Uploads completed offline/online sales receipts in a batch.
 
-- **Request:** `{ "sales": [ { "id": "<uuid>", "receipt_number": "REG1-...", "device_id": "<uuid>", "shift_id": "<uuid|null>", "currency_code": "MYR", "tax_mode": "inclusive", "subtotal_cents": ..., "discount_total_cents": ..., "tax_total_cents": ..., "donation_cents": ..., "grand_total_cents": ..., "paid_total_cents": ..., "change_cents": ..., "sold_at": "...", "items": [...], "payments": [...] } ] }`
+- **Request:** `{ "sales": [ { "id": "<uuid>", "receipt_number": "REG1-...", "device_id": "<uuid>", "shift_id": "<uuid>", "currency_code": "MYR", "tax_mode": "inclusive", "subtotal_cents": ..., "discount_total_cents": ..., "tax_total_cents": ..., "donation_cents": ..., "grand_total_cents": ..., "paid_total_cents": ..., "change_cents": ..., "sold_at": "...", "items": [...], "payments": [...] } ] }`
 - **What happens (inside a DB transaction per sale):**
   1. **Duplicate check:** If `sale.id` already exists, returns `status: "duplicate"` without creating extra items, payments, or stock movements.
   2. **Receipt immutability:** Saves the **exact** totals charged to the customer on the device—never alters an offline receipt's `grand_total_cents`.

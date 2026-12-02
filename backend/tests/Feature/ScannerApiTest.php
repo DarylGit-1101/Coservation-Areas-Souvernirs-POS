@@ -30,7 +30,7 @@ class ScannerApiTest extends TestCase
         $scanner = Device::query()->create([
             'code' => 'SCAN1',
             'name' => 'Counter Phone Scanner',
-            'type' => DeviceType::MobileScanner,
+            'type' => DeviceType::Mobile,
             'paired_device_id' => $register->id,
             'is_active' => true,
         ]);
@@ -63,7 +63,7 @@ class ScannerApiTest extends TestCase
         $scanner = Device::query()->create([
             'code' => 'SCAN2',
             'name' => 'Unpaired Phone',
-            'type' => DeviceType::MobileScanner,
+            'type' => DeviceType::Mobile,
             'is_active' => true,
         ]);
 
