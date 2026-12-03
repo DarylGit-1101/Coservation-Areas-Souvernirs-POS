@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\UserRole;
 use App\Models\AuditLog;
 use App\Models\Device;
 use App\Models\User;
@@ -19,21 +20,21 @@ class AuthApiTest extends TestCase
         $this->seed(DatabaseSeeder::class);
     }
 
-    public function test_user_can_login_access_profile_and_logout(): void
+    public function test_user_can_login_with_staff_id_access_profile_and_logout(): void
     {
         $login = $this->postJson('/api/auth/login', [
-            'email' => 'cashier@conservation-pos.local',
-            'password' => 'password',
-            'device_code' => 'REG1',
+            'staff_id' => 'csh01',
+            'password' => User::DEFAULT_PASSWORD,
+            'device_code' => 'reg1',
         ]);
 
         $login->assertOk()
             ->assertJsonStructure([
                 'token',
-                'user' => ['id', 'name', 'email', 'role'],
+                'user' => ['id', 'staff_id', 'name', 'email', 'role'],
                 'device' => ['id', 'code', 'name', 'type'],
             ])
-            ->assertJsonPath('user.email', 'cashier@conservation-pos.local')
+            ->assertJsonPath('user.staff_id', 'CSH01')
             ->assertJsonPath('device.code', 'REG1');
 
         $token = $login->json('token');
@@ -41,7 +42,7 @@ class AuthApiTest extends TestCase
         $this->withToken($token)
             ->getJson('/api/user')
             ->assertOk()
-            ->assertJsonPath('email', 'cashier@conservation-pos.local');
+            ->assertJsonPath('staff_id', 'CSH01');
 
         $this->withToken($token)
             ->postJson('/api/auth/logout')
@@ -51,32 +52,52 @@ class AuthApiTest extends TestCase
         $this->assertDatabaseCount('personal_access_tokens', 0);
     }
 
+    public function test_cashier_without_email_can_login_using_staff_id_and_own_or_default_password(): void
+    {
+        User::query()->create([
+            'staff_id' => 'CSH02',
+            'name' => 'Seasonal Cashier',
+            'email' => null,
+            'password' => User::DEFAULT_PASSWORD,
+            'role' => UserRole::Cashier,
+            'is_active' => true,
+        ]);
+
+        $this->postJson('/api/auth/login', [
+            'staff_id' => 'CSH02',
+            'password' => '1269',
+            'device_code' => 'REG1',
+        ])->assertOk()
+            ->assertJsonPath('user.staff_id', 'CSH02')
+            ->assertJsonPath('user.email', null);
+    }
+
     public function test_login_rejects_invalid_credentials_and_inactive_device(): void
     {
         $this->postJson('/api/auth/login', [
-            'email' => 'cashier@conservation-pos.local',
+            'staff_id' => 'CSH01',
             'password' => 'wrong-password',
             'device_code' => 'REG1',
         ])->assertUnauthorized();
 
         $this->postJson('/api/auth/login', [
-            'email' => 'cashier@conservation-pos.local',
-            'password' => 'password',
+            'staff_id' => 'CSH01',
+            'password' => User::DEFAULT_PASSWORD,
             'device_code' => 'UNKNOWN',
         ])->assertUnprocessable();
 
         Device::query()->where('code', 'REG1')->update(['is_active' => false]);
 
         $this->postJson('/api/auth/login', [
-            'email' => 'cashier@conservation-pos.local',
-            'password' => 'password',
+            'staff_id' => 'CSH01',
+            'password' => User::DEFAULT_PASSWORD,
             'device_code' => 'REG1',
         ])->assertUnprocessable();
     }
 
     public function test_cashier_can_switch_user_via_pin_and_logs_audit_entry(): void
     {
-        $cashier = User::query()->where('email', 'cashier@conservation-pos.local')->firstOrFail();
+        $cashier = User::query()->where('staff_id', 'CSH01')->firstOrFail();
         $token = $cashier->createToken('REG1')->plainTextToken;
 
         $response = $this->withToken($token)->postJson('/api/auth/pin-switch', [
@@ -85,7 +106,7 @@ class AuthApiTest extends TestCase
         ]);
 
         $response->assertOk()
-            ->assertJsonPath('user.email', 'supervisor@conservation-pos.local')
+            ->assertJsonPath('user.staff_id', 'SUP01')
             ->assertJsonPath('device.code', 'REG1');
 
         $this->assertDatabaseCount('personal_access_tokens', 1);
@@ -97,7 +118,7 @@ class AuthApiTest extends TestCase
 
     public function test_verify_pin_allows_supervisor_and_rejects_cashier(): void
     {
-        $cashier = User::query()->where('email', 'cashier@conservation-pos.local')->firstOrFail();
+        $cashier = User::query()->where('staff_id', 'CSH01')->firstOrFail();
         $token = $cashier->createToken('REG1')->plainTextToken;
 
         // Cashier PIN (0000) cannot override

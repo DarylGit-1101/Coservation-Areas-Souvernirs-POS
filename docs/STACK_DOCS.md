@@ -25,10 +25,13 @@ Always consult the official documentation below before configuring, upgrading, o
 | :--- | :--- | :--- | :--- |
 | **Node.js** | `26` (Active LTS) | https://nodejs.org/docs/latest/api/ | `vite-plugin-pwa` v2 requires Node 20.19+ / 22+. |
 | **Vue** | `3.5.x` | https://vuejs.org/guide/introduction.html | Plain Vue 3 SPA (no Nuxt SSR). |
-| **Vite** | `8.3.x` | https://vite.dev/guide/ | Core frontend build tool. |
-| **Pinia** | `4.1.x` | https://pinia.vuejs.org/ | Pinia v4 requires `@vue/devtools-api` as an explicit peer dependency. |
+| **Vite** | `8.4.x` (`^8.2`) | https://vite.dev/guide/ | Core frontend build tool. |
+| **Tailwind CSS** | `4.3.x` (`@tailwindcss/vite`) | https://tailwindcss.com/docs/installation/using-vite | Zero-config Vite plugin (`@import "tailwindcss";`). |
+| **Pinia** | `4.1.x` (`^4.0`) | https://pinia.vuejs.org/ | Reactive POS, shift, catalog, and sync stores. |
 | **vite-plugin-pwa** | `2.0.x` | https://vite-pwa-org.netlify.app/ | Uses Workbox v7 for offline service worker caching. |
-| **Dexie.js** | `4.4.x` | https://dexie.org/docs/ | IndexedDB wrapper for offline catalog, shifts, and outbox queue; request `navigator.storage.persist()`. |
+| **Dexie.js** | `4.4.x` | https://dexie.org/docs/ | IndexedDB wrapper for offline catalog, shifts, and outbox queue; requests `navigator.storage.persist()`. |
+| **Laravel Echo + Pusher JS** | `2.6.x` / `8.6.x` | https://laravel.com/docs/broadcasting#client-side-installation | Subscribes registers to Reverb private channel `pos.register.{deviceId}` via Sanctum Bearer auth. |
+| **html5-qrcode / qrcode** | `2.3.x` / `1.5.x` | https://github.com/mebjas/html5-qrcode | Mobile camera barcode scanning and paperless on-screen receipt QR generation. |
 | **Capacitor** | `v8.x` | https://capacitorjs.com/docs | Optional native mobile wrapper for Bluetooth printing, native camera scanner, and mobile storage reliability. |
 
 ---

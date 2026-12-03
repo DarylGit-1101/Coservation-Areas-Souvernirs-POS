@@ -17,18 +17,18 @@ This document explains all Phase 1 REST API and WebSocket endpoints in plain lan
 - `backend/tests/Feature/AuthApiTest.php`
 
 ### `POST /api/auth/login` *(Public)*
-Logs a staff member into a specific registered POS device (desktop register, tablet, or phone) and returns a Sanctum Bearer token.
+Logs a staff member into a specific registered POS device (desktop register, tablet, or phone) using their **Staff ID** and password (default `1269` for newly created staff) and returns a Sanctum Bearer token.
 
 - **Request:**
   ```json
   {
-    "email": "cashier@conservation-pos.local",
-    "password": "password",
+    "staff_id": "CSH01",
+    "password": "1269",
     "device_code": "REG1"
   }
   ```
 - **Response (`200`):** `{ "token": "...", "user": {...}, "device": {...} }`
-- **Errors:** `401` invalid email/password or inactive user; `422` unknown or inactive `device_code`.
+- **Errors:** `401` invalid Staff ID/password or inactive user; `422` unknown or inactive `device_code`.
 
 ### `GET /api/user` *(Protected)*
 Returns the currently logged-in user profile for the active Bearer token.
@@ -89,10 +89,10 @@ Downloads everything a POS device (desktop counter, tablet, or phone) needs into
   - `categories` — active categories sorted by `sort_order` with POS button hex colors.
   - `products` — active products with their active `variants` (`sku`, `barcode`, `price_cents`, `cost_cents`, `low_stock_threshold`, and computed `stock_on_hand` summed from `stock_movements`).
   - `devices` — active registers and mobile scanners (including `paired_device_id`).
-  - `deleted` — lists of soft-deleted `category_ids`, `product_ids`, and `variant_ids`.
+  - `deleted` — lists of soft-deleted or newly deactivated (`is_active = false`) `category_ids`, `product_ids`, and `variant_ids`.
 
 - **Optional incremental refresh (`?updated_since=<ISO8601>`):**
-  - Pass the previous `server_time` to download **only** items that changed or were soft-deleted since the last sync, instead of downloading the entire catalog again.
+  - Pass the previous `server_time` to download **only** items that changed, had new stock movements, or were soft-deleted/deactivated since the last sync, instead of downloading the entire catalog again.
 
 ---
 
@@ -127,7 +127,8 @@ Uploads completed offline/online sales receipts in a batch.
   2. **Receipt immutability:** Saves the **exact** totals charged to the customer on the device—never alters an offline receipt's `grand_total_cents`.
   3. **Server-side verification:** Runs `App\Services\PricingCalculator` on the items/discounts/tax/donation. If the server total differs from what the device charged, sets `sync_discrepancy = true`, records `server_calculated_total_cents`, and writes a `sync_discrepancy` entry to `audit_logs` for manager review.
   4. **Append-only inventory deltas:** For every tracked product variant on a completed sale, inserts a negative `stock_movements` row (`quantity_delta = -qty`, `reason = 'sale'`).
-  5. Updates `devices.last_seen_at` and `devices.last_synced_at`.
+  5. **Zero-total sales:** When `grand_total_cents` is `0` (e.g., 100%-discounted complimentary sale), `payments` may be an empty array `[]`; when `grand_total_cents > 0`, at least one positive payment is required.
+  6. Updates `devices.last_seen_at` and `devices.last_synced_at`.
 
 ---
 

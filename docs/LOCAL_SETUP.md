@@ -115,11 +115,11 @@ Open **`http://pos-api.test/admin`** in your browser.
 
 ### Default Seeded Accounts (`DatabaseSeeder`)
 
-| Role | Email | Password | POS PIN | `/admin` Access |
-| :--- | :--- | :--- | :--- | :--- |
-| **Admin** | `admin@conservation-pos.local` | `password` | `1234` | Yes |
-| **Supervisor** | `supervisor@conservation-pos.local` | `password` | `2345` | Yes |
-| **Cashier** | `cashier@conservation-pos.local` | `password` | `0000` | No (`403`) |
+| Role | Staff ID | Email (Optional) | Default Password | POS PIN | `/admin` Access |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Admin** | `ADM01` | `admin@conservation-pos.local` | `1269` | `1234` | Yes |
+| **Supervisor** | `SUP01` | `supervisor@conservation-pos.local` | `1269` | `2345` | Yes |
+| **Cashier** | `CSH01` | `cashier@conservation-pos.local` | `1269` | `0000` | No (`403`) |
 
 ### Database GUI Connection (Beekeeper Studio / DBeaver)
 - **Type:** PostgreSQL

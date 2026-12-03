@@ -41,12 +41,20 @@ class UserResource extends Resource
     {
         return $schema
             ->components([
+                TextInput::make('staff_id')
+                    ->label('Staff ID / Employee Code')
+                    ->placeholder('e.g. CSH02')
+                    ->required()
+                    ->maxLength(32)
+                    ->dehydrateStateUsing(fn (string $state): string => strtoupper(trim($state)))
+                    ->unique(ignoreRecord: true),
                 TextInput::make('name')
                     ->required()
                     ->maxLength(255),
                 TextInput::make('email')
                     ->email()
-                    ->required()
+                    ->nullable()
+                    ->helperText('Optional for cashiers.')
                     ->maxLength(255)
                     ->unique(ignoreRecord: true),
                 Select::make('role')
@@ -60,6 +68,8 @@ class UserResource extends Resource
                 TextInput::make('password')
                     ->password()
                     ->revealable()
+                    ->default(fn (string $operation): ?string => $operation === 'create' ? User::DEFAULT_PASSWORD : null)
+                    ->helperText('Defaults to 1269 for new staff. Leave blank on edit to keep existing password.')
                     ->required(fn (string $operation): bool => $operation === 'create')
                     ->dehydrated(fn (?string $state): bool => filled($state)),
                 TextInput::make('pin_hash')
@@ -80,10 +90,16 @@ class UserResource extends Resource
     {
         return $table
             ->columns([
+                TextColumn::make('staff_id')
+                    ->label('Staff ID')
+                    ->searchable()
+                    ->sortable()
+                    ->copyable(),
                 TextColumn::make('name')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('email')
+                    ->placeholder('—')
                     ->searchable(),
                 TextColumn::make('role')
                     ->badge()

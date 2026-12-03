@@ -57,7 +57,11 @@ class PosBootstrapController extends Controller
         if ($updatedSince !== null) {
             $productsQuery->where(function ($query) use ($updatedSince): void {
                 $query->where('updated_at', '>=', $updatedSince)
-                    ->orWhereHas('variants', fn ($vq) => $vq->where('updated_at', '>=', $updatedSince));
+                    ->orWhereHas('variants', fn ($vq) => $vq->where('updated_at', '>=', $updatedSince))
+                    ->orWhereHas('variants.stockMovements', function ($sq) use ($updatedSince): void {
+                        $sq->where('created_at', '>=', $updatedSince)
+                            ->orWhere('occurred_at', '>=', $updatedSince);
+                    });
             });
         }
 
@@ -106,18 +110,27 @@ class PosBootstrapController extends Controller
         ];
 
         if ($updatedSince !== null) {
-            $deleted['category_ids'] = Category::onlyTrashed()
-                ->where('deleted_at', '>=', $updatedSince)
+            $deleted['category_ids'] = Category::withTrashed()
+                ->where(function ($query) use ($updatedSince): void {
+                    $query->where('deleted_at', '>=', $updatedSince)
+                        ->orWhere(fn ($dq) => $dq->where('is_active', false)->where('updated_at', '>=', $updatedSince));
+                })
                 ->pluck('id')
                 ->all();
 
-            $deleted['product_ids'] = Product::onlyTrashed()
-                ->where('deleted_at', '>=', $updatedSince)
+            $deleted['product_ids'] = Product::withTrashed()
+                ->where(function ($query) use ($updatedSince): void {
+                    $query->where('deleted_at', '>=', $updatedSince)
+                        ->orWhere(fn ($dq) => $dq->where('is_active', false)->where('updated_at', '>=', $updatedSince));
+                })
                 ->pluck('id')
                 ->all();
 
-            $deleted['variant_ids'] = ProductVariant::onlyTrashed()
-                ->where('deleted_at', '>=', $updatedSince)
+            $deleted['variant_ids'] = ProductVariant::withTrashed()
+                ->where(function ($query) use ($updatedSince): void {
+                    $query->where('deleted_at', '>=', $updatedSince)
+                        ->orWhere(fn ($dq) => $dq->where('is_active', false)->where('updated_at', '>=', $updatedSince));
+                })
                 ->pluck('id')
                 ->all();
         }

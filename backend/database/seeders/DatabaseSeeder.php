@@ -39,10 +39,11 @@ class DatabaseSeeder extends Seeder
         );
 
         $admin = User::query()->updateOrCreate(
-            ['email' => 'admin@conservation-pos.local'],
+            ['staff_id' => 'ADM01'],
             [
                 'name' => 'Shop Admin',
-                'password' => 'password',
+                'email' => 'admin@conservation-pos.local',
+                'password' => User::DEFAULT_PASSWORD,
                 'role' => UserRole::Admin,
                 'pin_hash' => Hash::make('1234'),
                 'is_active' => true,
@@ -51,10 +52,11 @@ class DatabaseSeeder extends Seeder
         );
 
         User::query()->updateOrCreate(
-            ['email' => 'supervisor@conservation-pos.local'],
+            ['staff_id' => 'SUP01'],
             [
                 'name' => 'Shift Supervisor',
-                'password' => 'password',
+                'email' => 'supervisor@conservation-pos.local',
+                'password' => User::DEFAULT_PASSWORD,
                 'role' => UserRole::Supervisor,
                 'pin_hash' => Hash::make('2345'),
                 'is_active' => true,
@@ -63,10 +65,11 @@ class DatabaseSeeder extends Seeder
         );
 
         User::query()->updateOrCreate(
-            ['email' => 'cashier@conservation-pos.local'],
+            ['staff_id' => 'CSH01'],
             [
                 'name' => 'Counter Cashier',
-                'password' => 'password',
+                'email' => 'cashier@conservation-pos.local',
+                'password' => User::DEFAULT_PASSWORD,
                 'role' => UserRole::Cashier,
                 'pin_hash' => Hash::make('0000'),
                 'is_active' => true,

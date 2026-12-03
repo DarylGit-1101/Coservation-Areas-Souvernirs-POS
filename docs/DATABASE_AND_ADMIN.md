@@ -33,6 +33,7 @@ erDiagram
 
     users {
         bigserial id PK
+        varchar staff_id UK
         varchar name
         varchar email UK
         varchar role
@@ -231,11 +232,13 @@ erDiagram
 ## 5. Local Dev Credentials & Commands
 
 ### Seeded Accounts (`DatabaseSeeder`)
-| Role | Email | Password | POS PIN | `/admin` Access |
-| :--- | :--- | :--- | :--- | :--- |
-| Admin | `admin@conservation-pos.local` | `password` | `1234` | Yes |
-| Supervisor | `supervisor@conservation-pos.local` | `password` | `2345` | Yes |
-| Cashier | `cashier@conservation-pos.local` | `password` | `0000` | No (`403`) |
+*(New staff accounts default to password `1269`; email is optional for cashiers, and `/admin` accepts either Staff ID or Email.)*
+
+| Role | Staff ID | Email (Optional) | Default Password | POS PIN | `/admin` Access |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Admin | `ADM01` | `admin@conservation-pos.local` | `1269` | `1234` | Yes |
+| Supervisor | `SUP01` | `supervisor@conservation-pos.local` | `1269` | `2345` | Yes |
+| Cashier | `CSH01` | `cashier@conservation-pos.local` | `1269` | `0000` | No (`403`) |
 
 ### Useful Commands
 ```bash

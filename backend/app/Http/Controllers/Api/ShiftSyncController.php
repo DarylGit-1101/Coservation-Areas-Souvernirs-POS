@@ -93,7 +93,7 @@ class ShiftSyncController extends Controller
                 $variance = null;
 
                 if ($incomingStatus === ShiftStatus::Closed) {
-                    $expectedCash = $openingFloat;
+                    $expectedCash = $this->calculateExpectedCashCentsForShiftId($shiftData['id'], $openingFloat);
                     $variance = $countedCash !== null ? $countedCash - $expectedCash : null;
                 }
 
@@ -144,14 +144,19 @@ class ShiftSyncController extends Controller
 
     private function calculateExpectedCashCents(Shift $shift): int
     {
+        return $this->calculateExpectedCashCentsForShiftId($shift->id, (int) $shift->opening_float_cents);
+    }
+
+    private function calculateExpectedCashCentsForShiftId(string $shiftId, int $openingFloatCents): int
+    {
         $cashSalesCents = (int) Payment::query()
             ->where('method', PaymentMethod::Cash)
             ->whereHas('sale', fn ($q) => $q
-                ->where('shift_id', $shift->id)
+                ->where('shift_id', $shiftId)
                 ->where('status', SaleStatus::Completed))
             ->sum('amount_cents');
 
-        return (int) $shift->opening_float_cents + $cashSalesCents;
+        return $openingFloatCents + $cashSalesCents;
     }
 
     /**

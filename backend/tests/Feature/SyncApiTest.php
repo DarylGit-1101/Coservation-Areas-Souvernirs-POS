@@ -164,6 +164,82 @@ class SyncApiTest extends TestCase
         $this->assertSame(1, AuditLog::query()->where('event_type', 'sync_discrepancy')->count());
     }
 
+    public function test_sale_sync_allows_zero_total_complimentary_sale_with_empty_payments_and_rejects_unpaid_positive_sale(): void
+    {
+        $cashier = User::query()->where('email', 'cashier@conservation-pos.local')->firstOrFail();
+        $device = Device::query()->where('code', 'REG1')->firstOrFail();
+        $variant = ProductVariant::query()->where('sku', 'MAG-HB-01')->firstOrFail();
+        $shift = Shift::query()->create([
+            'id' => (string) Str::uuid(),
+            'device_id' => $device->id,
+            'opened_by_user_id' => $cashier->id,
+            'status' => ShiftStatus::Open,
+            'opening_float_cents' => 10000,
+            'opened_at' => now()->subHour(),
+        ]);
+
+        // 100% discounted sale: grand_total_cents = 0, payments = []
+        $zeroSalePayload = [
+            'id' => (string) Str::uuid(),
+            'receipt_number' => 'REG1-COMP01',
+            'device_id' => $device->id,
+            'shift_id' => $shift->id,
+            'status' => SaleStatus::Completed->value,
+            'currency_code' => 'MYR',
+            'tax_mode' => 'inclusive',
+            'subtotal_cents' => 1200,
+            'discount_total_cents' => 1200,
+            'cart_discount_type' => 'percent',
+            'cart_discount_value' => 10000,
+            'tax_total_cents' => 0,
+            'donation_cents' => 0,
+            'grand_total_cents' => 0,
+            'paid_total_cents' => 0,
+            'change_cents' => 0,
+            'sold_at' => now()->toIso8601String(),
+            'items' => [[
+                'id' => (string) Str::uuid(),
+                'product_variant_id' => $variant->id,
+                'is_custom_item' => false,
+                'product_name_snapshot' => $variant->product->name,
+                'variant_name_snapshot' => $variant->name,
+                'sku_snapshot' => $variant->sku,
+                'quantity' => 1,
+                'unit_price_cents' => 1200,
+                'unit_cost_cents' => 350,
+                'discount_cents' => 1200,
+                'tax_rate_bps' => 0,
+                'tax_cents' => 0,
+                'line_total_cents' => 0,
+            ]],
+            'payments' => [],
+        ];
+
+        $this->actingAs($cashier, 'sanctum')
+            ->postJson('/api/sync/sales', ['sales' => [$zeroSalePayload]])
+            ->assertOk()
+            ->assertJsonPath('results.0.status', 'created')
+            ->assertJsonPath('results.0.sync_discrepancy', false);
+
+        // Positive grand_total_cents with empty payments MUST be rejected (422)
+        $unpaidPositivePayload = $this->buildSalePayload($device->id, $shift->id, $variant, 1, 1200);
+        $unpaidPositivePayload['payments'] = [];
+
+        $this->actingAs($cashier, 'sanctum')
+            ->postJson('/api/sync/sales', ['sales' => [$unpaidPositivePayload]])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['sales.0.payments']);
+
+        // Overlong receipt_number (> 40 chars) MUST fail validation (422) instead of hitting PGSQL truncation
+        $overlongReceiptPayload = $this->buildSalePayload($device->id, $shift->id, $variant, 1, 1200);
+        $overlongReceiptPayload['receipt_number'] = str_repeat('R', 41);
+
+        $this->actingAs($cashier, 'sanctum')
+            ->postJson('/api/sync/sales', ['sales' => [$overlongReceiptPayload]])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['sales.0.receipt_number']);
+    }
+
     /**
      * @return array<string, mixed>
      */

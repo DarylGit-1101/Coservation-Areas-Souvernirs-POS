@@ -20,6 +20,7 @@ use App\Services\PricingCalculator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -31,10 +32,10 @@ class SaleSyncController extends Controller
 
     public function __invoke(Request $request): JsonResponse
     {
-        $validated = $request->validate([
+        $validator = Validator::make($request->all(), [
             'sales' => ['required', 'array', 'min:1', 'max:100'],
             'sales.*.id' => ['required', 'uuid'],
-            'sales.*.receipt_number' => ['required', 'string', 'max:64'],
+            'sales.*.receipt_number' => ['required', 'string', 'max:40'],
             'sales.*.device_id' => ['required', 'uuid', 'exists:devices,id'],
             'sales.*.shift_id' => ['required', 'uuid', 'exists:shifts,id'],
             'sales.*.cashier_id' => ['nullable', 'integer', 'exists:users,id'],
@@ -57,9 +58,9 @@ class SaleSyncController extends Controller
             'sales.*.items.*.id' => ['required', 'uuid'],
             'sales.*.items.*.product_variant_id' => ['nullable', 'integer', 'exists:product_variants,id'],
             'sales.*.items.*.is_custom_item' => ['nullable', 'boolean'],
-            'sales.*.items.*.product_name_snapshot' => ['required', 'string', 'max:255'],
-            'sales.*.items.*.variant_name_snapshot' => ['nullable', 'string', 'max:255'],
-            'sales.*.items.*.sku_snapshot' => ['nullable', 'string', 'max:100'],
+            'sales.*.items.*.product_name_snapshot' => ['required', 'string', 'max:150'],
+            'sales.*.items.*.variant_name_snapshot' => ['nullable', 'string', 'max:100'],
+            'sales.*.items.*.sku_snapshot' => ['nullable', 'string', 'max:64'],
             'sales.*.items.*.quantity' => ['required', 'integer', 'min:1'],
             'sales.*.items.*.unit_price_cents' => ['required', 'integer', 'min:0'],
             'sales.*.items.*.unit_cost_cents' => ['nullable', 'integer', 'min:0'],
@@ -70,14 +71,41 @@ class SaleSyncController extends Controller
             'sales.*.items.*.tax_cents' => ['required', 'integer', 'min:0'],
             'sales.*.items.*.line_total_cents' => ['required', 'integer', 'min:0'],
 
-            'sales.*.payments' => ['required', 'array', 'min:1'],
+            'sales.*.payments' => ['present', 'array'],
             'sales.*.payments.*.id' => ['required', 'uuid'],
             'sales.*.payments.*.method' => ['required', Rule::enum(PaymentMethod::class)],
             'sales.*.payments.*.amount_cents' => ['required', 'integer', 'min:1'],
             'sales.*.payments.*.tendered_cents' => ['nullable', 'integer', 'min:0'],
-            'sales.*.payments.*.reference' => ['nullable', 'string', 'max:120'],
+            'sales.*.payments.*.reference' => ['nullable', 'string', 'max:100'],
             'sales.*.payments.*.paid_at' => ['required', 'date'],
         ]);
+
+        $validator->after(function ($validator) use ($request): void {
+            $sales = $request->input('sales');
+            if (! is_array($sales)) {
+                return;
+            }
+
+            foreach ($sales as $index => $sale) {
+                if (! is_array($sale)) {
+                    continue;
+                }
+
+                $grandTotal = isset($sale['grand_total_cents']) && is_numeric($sale['grand_total_cents'])
+                    ? (int) $sale['grand_total_cents']
+                    : 0;
+                $payments = $sale['payments'] ?? [];
+
+                if ($grandTotal > 0 && (! is_array($payments) || $payments === [])) {
+                    $validator->errors()->add(
+                        "sales.{$index}.payments",
+                        'At least one payment is required when grand_total_cents is greater than 0.'
+                    );
+                }
+            }
+        });
+
+        $validated = $validator->validate();
 
         $authUserId = $request->user()->id;
         $defaultTaxRateBps = (int) (ShopSetting::current()?->default_tax_rate_bps ?? 0);

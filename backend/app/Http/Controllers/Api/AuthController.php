@@ -16,13 +16,13 @@ class AuthController extends Controller
     public function login(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'email' => ['required', 'email'],
+            'staff_id' => ['required', 'string', 'max:32'],
             'password' => ['required', 'string'],
             'device_code' => ['required', 'string'],
         ]);
 
         $device = Device::query()
-            ->where('code', $data['device_code'])
+            ->where('code', strtoupper(trim($data['device_code'])))
             ->where('is_active', true)
             ->first();
 
@@ -30,13 +30,15 @@ class AuthController extends Controller
             return response()->json(['message' => 'Device not found or inactive.'], 422);
         }
 
+        $staffId = strtoupper(trim($data['staff_id']));
+
         $user = User::query()
-            ->where('email', $data['email'])
+            ->where('staff_id', $staffId)
             ->where('is_active', true)
             ->first();
 
         if (! $user || ! Hash::check($data['password'], $user->password)) {
-            return response()->json(['message' => 'Invalid credentials.'], 401);
+            return response()->json(['message' => 'Invalid Staff ID or password.'], 401);
         }
 
         $device->forceFill(['last_seen_at' => now()])->save();
