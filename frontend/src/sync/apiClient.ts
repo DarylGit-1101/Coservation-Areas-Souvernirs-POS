@@ -13,7 +13,7 @@ import type { ShiftStatus } from '@/pos/types'
 export interface LoginResponse {
   token: string
   user: AuthUserSnapshot
-  device: DeviceRecord
+  device: DeviceRecord | null
 }
 
 export interface VerifyPinResponse {
@@ -136,14 +136,18 @@ export class PosApiClient {
     this.fetchImpl = options.fetchImpl ?? ((...args) => fetch(...args))
   }
 
-  async login(staffId: string, password: string, deviceCode: string): Promise<LoginResponse> {
+  async login(staffId: string, password: string, deviceCode?: string): Promise<LoginResponse> {
+    const payload: Record<string, string> = {
+      staff_id: staffId,
+      password,
+    }
+    if (deviceCode && deviceCode.trim() !== '') {
+      payload.device_code = deviceCode.trim()
+    }
+
     return this.request<LoginResponse>('/auth/login', {
       method: 'POST',
-      body: JSON.stringify({
-        staff_id: staffId,
-        password,
-        device_code: deviceCode,
-      }),
+      body: JSON.stringify(payload),
     })
   }
 

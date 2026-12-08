@@ -18,16 +18,20 @@ class AuthController extends Controller
         $data = $request->validate([
             'staff_id' => ['required', 'string', 'max:32'],
             'password' => ['required', 'string'],
-            'device_code' => ['required', 'string'],
+            'device_code' => ['nullable', 'string', 'max:16'],
         ]);
 
-        $device = Device::query()
-            ->where('code', strtoupper(trim($data['device_code'])))
-            ->where('is_active', true)
-            ->first();
+        $device = null;
+        $rawDeviceCode = isset($data['device_code']) ? trim($data['device_code']) : '';
+        if ($rawDeviceCode !== '') {
+            $device = Device::query()
+                ->where('code', strtoupper($rawDeviceCode))
+                ->where('is_active', true)
+                ->first();
 
-        if (! $device) {
-            return response()->json(['message' => 'Device not found or inactive.'], 422);
+            if (! $device) {
+                return response()->json(['message' => 'Device not found or inactive.'], 422);
+            }
         }
 
         $staffId = strtoupper(trim($data['staff_id']));
@@ -41,9 +45,12 @@ class AuthController extends Controller
             return response()->json(['message' => 'Invalid Staff ID or password.'], 401);
         }
 
-        $device->forceFill(['last_seen_at' => now()])->save();
+        if ($device) {
+            $device->forceFill(['last_seen_at' => now()])->save();
+        }
 
-        $token = $user->createToken($device->code)->plainTextToken;
+        $tokenName = $device ? $device->code : 'pos-client';
+        $token = $user->createToken($tokenName)->plainTextToken;
 
         return response()->json([
             'token' => $token,

@@ -32,13 +32,13 @@ export const useAuthStore = defineStore('auth', () => {
   const mode = ref<'pos' | 'scanner'>('pos')
   const hydrated = ref(false)
 
-  const isAuthenticated = computed(() => Boolean(token.value && user.value && device.value))
+  const isAuthenticated = computed(() => Boolean(token.value && user.value))
   const canOverridePin = computed(
     () => user.value?.role === 'admin' || user.value?.role === 'supervisor',
   )
 
   async function persistSession(): Promise<void> {
-    if (!token.value || !user.value || !device.value) {
+    if (!token.value || !user.value) {
       await posDb.meta.delete(META_AUTH_SESSION)
       return
     }
@@ -46,7 +46,7 @@ export const useAuthStore = defineStore('auth', () => {
     const session: PersistedAuthSession = {
       token: token.value,
       user: { ...user.value },
-      device: { ...device.value },
+      device: device.value ? { ...device.value } : null,
       mode: mode.value,
     }
 
@@ -61,11 +61,11 @@ export const useAuthStore = defineStore('auth', () => {
     const record = await posDb.meta.get(META_AUTH_SESSION)
     const session = record?.value as PersistedAuthSession | undefined
 
-    if (session?.token && session.user?.staff_id && session.device) {
+    if (session?.token && session.user?.staff_id) {
       token.value = session.token
       user.value = session.user
-      device.value = session.device
-      mode.value = session.mode ?? (session.device.type === 'mobile' ? 'scanner' : 'pos')
+      device.value = session.device ?? null
+      mode.value = session.mode ?? (session.device?.type === 'mobile' ? 'scanner' : 'pos')
       setActiveBearerToken(session.token)
     } else {
       token.value = null
@@ -77,16 +77,17 @@ export const useAuthStore = defineStore('auth', () => {
     hydrated.value = true
   }
 
-  async function login(staffId: string, password: string, deviceCode: string): Promise<void> {
+  async function login(staffId: string, password: string, deviceCode?: string): Promise<void> {
+    const normalizedDeviceCode = deviceCode?.trim().toUpperCase() || undefined
     const res = await posApi.login(
       staffId.trim().toUpperCase(),
       password,
-      deviceCode.trim().toUpperCase(),
+      normalizedDeviceCode,
     )
     token.value = res.token
     user.value = res.user
     device.value = res.device
-    mode.value = res.device.type === 'mobile' ? 'scanner' : 'pos'
+    mode.value = res.device?.type === 'mobile' ? 'scanner' : 'pos'
     setActiveBearerToken(res.token)
     await persistSession()
   }

@@ -17,18 +17,18 @@ This document explains all Phase 1 REST API and WebSocket endpoints in plain lan
 - `backend/tests/Feature/AuthApiTest.php`
 
 ### `POST /api/auth/login` *(Public)*
-Logs a staff member into a specific registered POS device (desktop register, tablet, or phone) using their **Staff ID** and password (default `1269` for newly created staff) and returns a Sanctum Bearer token.
+Logs a staff member into the POS using their **Staff ID** and password (default `1269` for newly created staff) and returns a Sanctum Bearer token. `device_code` is optional and may be omitted when signing in before device binding.
 
 - **Request:**
   ```json
   {
     "staff_id": "CSH01",
-    "password": "1269",
-    "device_code": "REG1"
+    "password": "1269"
   }
   ```
-- **Response (`200`):** `{ "token": "...", "user": {...}, "device": {...} }`
-- **Errors:** `401` invalid Staff ID/password or inactive user; `422` unknown or inactive `device_code`.
+  *(Optional `"device_code": "REG1"` binds the login token to that active registered device.)*
+- **Response (`200`):** `{ "token": "...", "user": {...}, "device": {...}|null }`
+- **Errors:** `401` invalid Staff ID/password or inactive user; `422` unknown or inactive `device_code` (when provided).
 
 ### `GET /api/user` *(Protected)*
 Returns the currently logged-in user profile for the active Bearer token.

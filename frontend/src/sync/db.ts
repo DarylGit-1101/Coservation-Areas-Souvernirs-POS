@@ -31,7 +31,7 @@ export interface DeviceRecord {
 export interface PersistedAuthSession {
   token: string
   user: AuthUserSnapshot
-  device: DeviceRecord
+  device: DeviceRecord | null
   mode: 'pos' | 'scanner'
 }
 

@@ -52,6 +52,25 @@ class AuthApiTest extends TestCase
         $this->assertDatabaseCount('personal_access_tokens', 0);
     }
 
+    public function test_user_can_login_with_only_staff_id_and_password_without_device_code(): void
+    {
+        $login = $this->postJson('/api/auth/login', [
+            'staff_id' => 'csh01',
+            'password' => User::DEFAULT_PASSWORD,
+        ]);
+
+        $login->assertOk()
+            ->assertJsonPath('user.staff_id', 'CSH01')
+            ->assertJsonPath('device', null);
+
+        $token = $login->json('token');
+
+        $this->withToken($token)
+            ->getJson('/api/user')
+            ->assertOk()
+            ->assertJsonPath('staff_id', 'CSH01');
+    }
+
     public function test_cashier_without_email_can_login_using_staff_id_and_own_or_default_password(): void
     {
         User::query()->create([

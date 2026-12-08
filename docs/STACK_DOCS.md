@@ -27,6 +27,7 @@ Always consult the official documentation below before configuring, upgrading, o
 | **Vue** | `3.5.x` | https://vuejs.org/guide/introduction.html | Plain Vue 3 SPA (no Nuxt SSR). |
 | **Vite** | `8.4.x` (`^8.2`) | https://vite.dev/guide/ | Core frontend build tool. |
 | **Tailwind CSS** | `4.3.x` (`@tailwindcss/vite`) | https://tailwindcss.com/docs/installation/using-vite | Zero-config Vite plugin (`@import "tailwindcss";`). |
+| **Material Symbols** | `Material Symbols Outlined` (Google Fonts) | https://developers.google.com/fonts/docs/material_symbols | Variable icon font loaded from `fonts.google.com/icons` and cached offline via Workbox `CacheFirst`. |
 | **Pinia** | `4.1.x` (`^4.0`) | https://pinia.vuejs.org/ | Reactive POS, shift, catalog, and sync stores. |
 | **vite-plugin-pwa** | `2.0.x` | https://vite-pwa-org.netlify.app/ | Uses Workbox v7 for offline service worker caching. |
 | **Dexie.js** | `4.4.x` | https://dexie.org/docs/ | IndexedDB wrapper for offline catalog, shifts, and outbox queue; requests `navigator.storage.persist()`. |
