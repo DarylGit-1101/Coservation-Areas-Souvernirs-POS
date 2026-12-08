@@ -16,6 +16,14 @@
   select {
     @apply select-text;
   }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+.font-mono {
+  font-variant-numeric: tabular-nums;
 }
 
 .material-symbols-outlined {

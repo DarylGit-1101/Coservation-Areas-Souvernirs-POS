@@ -60,9 +60,9 @@ class UserResource extends Resource
                 Select::make('role')
                     ->required()
                     ->options([
-                        UserRole::Cashier->value => 'Cashier (POS only)',
-                        UserRole::Supervisor->value => 'Supervisor (POS + Manager PIN + Admin)',
-                        UserRole::Admin->value => 'Admin (Full Access)',
+                        UserRole::Cashier->value => 'Cashier (POS Checkout & Shifts)',
+                        UserRole::Supervisor->value => 'Supervisor (POS Overrides + Shift & Stock Ops)',
+                        UserRole::Admin->value => 'Admin (Full System & Terminal Control)',
                     ])
                     ->default(UserRole::Cashier->value),
                 TextInput::make('password')
@@ -129,6 +129,11 @@ class UserResource extends Resource
             ->recordActions([
                 EditAction::make(),
             ]);
+    }
+
+    public static function canViewAny(): bool
+    {
+        return auth()->user()?->role?->isAdmin() ?? false;
     }
 
     public static function canDelete(Model $record): bool

@@ -8,6 +8,11 @@ enum UserRole: string
     case Supervisor = 'supervisor';
     case Admin = 'admin';
 
+    public function isAdmin(): bool
+    {
+        return $this === self::Admin;
+    }
+
     public function canAccessAdminPanel(): bool
     {
         return in_array($this, [self::Supervisor, self::Admin], true);
@@ -20,7 +25,12 @@ enum UserRole: string
 
     public function canManageDevices(): bool
     {
-        return in_array($this, [self::Supervisor, self::Admin], true);
+        return $this === self::Admin;
+    }
+
+    public function canManageCatalog(): bool
+    {
+        return $this === self::Admin;
     }
 
     public function canManageShifts(): bool

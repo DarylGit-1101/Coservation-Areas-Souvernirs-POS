@@ -2,6 +2,9 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 
 import { useAuthStore } from '@/pos/authStore'
+import AppIcon from '@/ui/AppIcon.vue'
+import BaseAlert from '@/ui/BaseAlert.vue'
+import BaseModal from '@/ui/BaseModal.vue'
 
 const emit = defineEmits<{
   close: []
@@ -62,11 +65,6 @@ async function submitPin(): Promise<void> {
 }
 
 function handleKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape') {
-    event.preventDefault()
-    emit('close')
-    return
-  }
   if (event.key === 'Backspace') {
     event.preventDefault()
     backspace()
@@ -93,33 +91,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div
-    class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px]"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="pin-switch-title"
-    @click.self="emit('close')"
+  <BaseModal
+    title="Switch Cashier"
+    subtitle="Enter 4–6 digit staff PIN. Current cart stays open."
+    max-width="xs"
+    @close="emit('close')"
   >
-    <div class="w-full max-w-xs rounded-2xl border border-slate-200 bg-white p-5 shadow-xl">
-      <div class="flex items-start justify-between">
-        <div>
-          <h2 id="pin-switch-title" class="text-base font-bold text-slate-900">Switch Cashier</h2>
-          <p class="mt-0.5 text-xs text-slate-500">
-            Enter 4–6 digit staff PIN. Current cart stays open.
-          </p>
-        </div>
-        <button
-          type="button"
-          class="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-          aria-label="Close"
-          @click="emit('close')"
-        >
-          ✕
-        </button>
-      </div>
-
+    <div class="p-5">
       <!-- PIN Dots -->
-      <div class="mt-5 flex items-center justify-center gap-2.5">
+      <div class="flex items-center justify-center gap-2.5 py-1">
         <span
           v-for="index in MAX_PIN_LENGTH"
           :key="index"
@@ -132,16 +112,12 @@ onBeforeUnmount(() => {
         />
       </div>
 
-      <p
-        v-if="errorMessage"
-        role="alert"
-        class="mt-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-1.5 text-center text-xs text-rose-700"
-      >
+      <BaseAlert v-if="errorMessage" tone="error" class="mt-3">
         {{ errorMessage }}
-      </p>
+      </BaseAlert>
 
       <!-- Touch Keypad -->
-      <div class="mt-5 grid grid-cols-3 gap-2">
+      <div class="mt-4 grid grid-cols-3 gap-2">
         <button
           v-for="digit in ['1', '2', '3', '4', '5', '6', '7', '8', '9']"
           :key="digit"
@@ -171,11 +147,12 @@ onBeforeUnmount(() => {
         </button>
         <button
           type="button"
-          class="h-12 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-600 transition hover:bg-slate-50 active:scale-95"
+          class="flex h-12 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 active:scale-95"
+          aria-label="Backspace"
           :disabled="submitting"
           @click="backspace"
         >
-          ⌫
+          <AppIcon name="backspace" size="sm" />
         </button>
       </div>
 
@@ -188,5 +165,5 @@ onBeforeUnmount(() => {
         {{ submitting ? 'Switching...' : 'Switch Cashier' }}
       </button>
     </div>
-  </div>
+  </BaseModal>
 </template>

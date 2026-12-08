@@ -38,6 +38,43 @@ class FilamentAdminTest extends TestCase
         }
     }
 
+    public function test_supervisor_can_access_operations_but_is_forbidden_from_admin_resources_and_catalog_mutations(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $supervisor = User::query()->where('role', UserRole::Supervisor)->firstOrFail();
+
+        $allowedUrls = [
+            '/admin',
+            '/admin/categories',
+            '/admin/products',
+            '/admin/stock-movements',
+            '/admin/sales',
+            '/admin/shifts',
+        ];
+
+        foreach ($allowedUrls as $url) {
+            $this->actingAs($supervisor)
+                ->get($url)
+                ->assertOk();
+        }
+
+        $forbiddenUrls = [
+            '/admin/devices',
+            '/admin/users',
+            '/admin/shop-settings',
+            '/admin/audit-logs',
+            '/admin/categories/create',
+            '/admin/products/create',
+        ];
+
+        foreach ($forbiddenUrls as $url) {
+            $this->actingAs($supervisor)
+                ->get($url)
+                ->assertForbidden();
+        }
+    }
+
     public function test_cashier_is_forbidden_from_filament_admin(): void
     {
         $this->seed(DatabaseSeeder::class);

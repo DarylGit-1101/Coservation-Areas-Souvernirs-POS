@@ -23,7 +23,7 @@ class DeviceApiTest extends TestCase
         $this->seed(DatabaseSeeder::class);
     }
 
-    public function test_admin_and_supervisor_can_list_devices_and_cashier_is_forbidden(): void
+    public function test_only_admin_can_list_devices_while_supervisor_and_cashier_are_forbidden(): void
     {
         $admin = User::query()->where('staff_id', 'ADM01')->firstOrFail();
         $supervisor = User::query()->where('staff_id', 'SUP01')->firstOrFail();
@@ -36,18 +36,26 @@ class DeviceApiTest extends TestCase
 
         $this->actingAs($supervisor, 'sanctum')
             ->getJson('/api/devices')
-            ->assertOk()
-            ->assertJsonPath('devices.0.code', 'REG1');
+            ->assertForbidden();
 
         $this->actingAs($cashier, 'sanctum')
             ->getJson('/api/devices')
             ->assertForbidden();
     }
 
-    public function test_admin_can_create_device_and_writes_audit_log(): void
+    public function test_only_admin_can_create_device_and_writes_audit_log(): void
     {
         $admin = User::query()->where('staff_id', 'ADM01')->firstOrFail();
+        $supervisor = User::query()->where('staff_id', 'SUP01')->firstOrFail();
         $cashier = User::query()->where('staff_id', 'CSH01')->firstOrFail();
+
+        $this->actingAs($supervisor, 'sanctum')
+            ->postJson('/api/devices', [
+                'code' => 'reg2',
+                'name' => 'Counter #2',
+                'type' => DeviceType::Register->value,
+            ])
+            ->assertForbidden();
 
         $this->actingAs($cashier, 'sanctum')
             ->postJson('/api/devices', [

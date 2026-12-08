@@ -49,6 +49,11 @@ One Vue codebase serves desktop registers and mobile phones with a 1-tap mode sw
 - **Bluetooth Thermal Printers (Mobile):** Use Capacitor Bluetooth plugins for outage-mode receipt printing.
 - **Paperless Fallback:** Display a QR code on-screen containing/linking to the receipt so checkout never blocks if printers lose power or run out of paper.
 
+### 4. Role-Based Access Control (RBAC)
+- **Cashier (`cashier`):** POS client only—Start/End Day (blind cash count without seeing expected cash or variance), checkout, split tender, and PIN switch.
+- **Supervisor (`supervisor`):** Floor & shift operations—everything a Cashier can do, plus counter PIN overrides, End-of-Day expected cash & variance visibility, and Filament `/admin` access for **Sales**, **Shifts**, **Stock Movements**, and read-only **Catalog** browsing.
+- **Admin (`admin`):** Full system control—only role permitted to configure/rebind POS terminals (`/setup`, `GET/POST /api/devices`), edit/create Catalog items & prices, and access Filament **Administration** (`Devices`, `Staff & PINs`, `Shop Settings`, `Audit Logs`).
+
 ---
 
 ## Stack Alternatives Considered (For Reference)

@@ -18,7 +18,7 @@ class DeviceController extends Controller
     public function index(Request $request): JsonResponse
     {
         if (! ($request->user()?->role?->canManageDevices() ?? false)) {
-            return response()->json(['message' => 'Supervisor or Admin authorization required.'], 403);
+            return response()->json(['message' => 'Admin authorization required to manage terminal devices.'], 403);
         }
 
         $devices = Device::query()
@@ -41,7 +41,7 @@ class DeviceController extends Controller
     {
         $user = $request->user();
         if (! ($user?->role?->canManageDevices() ?? false)) {
-            return response()->json(['message' => 'Supervisor or Admin authorization required.'], 403);
+            return response()->json(['message' => 'Admin authorization required to manage terminal devices.'], 403);
         }
 
         $normalizedCode = is_string($request->input('code'))

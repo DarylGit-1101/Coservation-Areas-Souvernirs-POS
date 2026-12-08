@@ -51,6 +51,11 @@ class AuditLogResource extends Resource
             ]);
     }
 
+    public static function canViewAny(): bool
+    {
+        return auth()->user()?->role?->isAdmin() ?? false;
+    }
+
     public static function canCreate(): bool
     {
         return false;

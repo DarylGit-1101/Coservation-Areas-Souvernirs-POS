@@ -4,11 +4,14 @@ import { useAuthStore } from '@/pos/authStore'
 import { useCatalogStore } from '@/pos/catalogStore'
 import { useShiftStore } from '@/shifts/shiftStore'
 import { useSyncStore } from '@/sync/syncStore'
-import LoginView from '@/views/LoginView.vue'
-import PosRegisterView from '@/views/PosRegisterView.vue'
-import ShiftCloseView from '@/views/ShiftCloseView.vue'
-import ShiftOpenView from '@/views/ShiftOpenView.vue'
-import TerminalSetupView from '@/views/TerminalSetupView.vue'
+
+declare module 'vue-router' {
+  interface RouteMeta {
+    requiresAuth?: boolean
+    requiresManager?: boolean
+    requiresOpenShift?: boolean
+  }
+}
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -16,29 +19,29 @@ const router = createRouter({
     {
       path: '/setup',
       name: 'setup',
-      component: TerminalSetupView,
+      component: () => import('@/views/TerminalSetupView.vue'),
     },
     {
       path: '/login',
       name: 'login',
-      component: LoginView,
+      component: () => import('@/views/LoginView.vue'),
     },
     {
       path: '/shift/open',
       name: 'shift-open',
-      component: ShiftOpenView,
+      component: () => import('@/views/ShiftOpenView.vue'),
       meta: { requiresAuth: true },
     },
     {
       path: '/shift/close',
       name: 'shift-close',
-      component: ShiftCloseView,
+      component: () => import('@/views/ShiftCloseView.vue'),
       meta: { requiresAuth: true, requiresOpenShift: true },
     },
     {
       path: '/',
       name: 'pos',
-      component: PosRegisterView,
+      component: () => import('@/views/PosRegisterView.vue'),
       meta: { requiresAuth: true, requiresOpenShift: true },
     },
   ],

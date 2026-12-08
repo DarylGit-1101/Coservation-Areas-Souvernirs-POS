@@ -92,6 +92,11 @@ class DeviceResource extends Resource
             ]);
     }
 
+    public static function canViewAny(): bool
+    {
+        return auth()->user()?->role?->isAdmin() ?? false;
+    }
+
     public static function canDelete(Model $record): bool
     {
         return false;

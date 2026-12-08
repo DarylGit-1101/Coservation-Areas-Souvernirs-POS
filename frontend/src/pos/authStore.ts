@@ -36,10 +36,12 @@ export const useAuthStore = defineStore('auth', () => {
 
   const isAuthenticated = computed(() => Boolean(token.value && user.value))
   const isTerminalConfigured = computed(() => Boolean(boundDevice.value))
+  const isAdmin = computed(() => user.value?.role === 'admin')
   const canOverridePin = computed(
     () => user.value?.role === 'admin' || user.value?.role === 'supervisor',
   )
-  const canManageTerminal = canOverridePin
+  const canViewExpectedCash = canOverridePin
+  const canManageTerminal = isAdmin
 
   async function persistBoundDevice(): Promise<void> {
     if (!boundDevice.value) {
@@ -202,7 +204,9 @@ export const useAuthStore = defineStore('auth', () => {
     hydrated,
     isAuthenticated,
     isTerminalConfigured,
+    isAdmin,
     canOverridePin,
+    canViewExpectedCash,
     canManageTerminal,
     hydrate,
     bindDevice,

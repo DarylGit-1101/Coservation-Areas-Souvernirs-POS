@@ -7,13 +7,15 @@ import { useCatalogStore } from '@/pos/catalogStore'
 import { centsToDecimal, decimalToCents, formatMoney } from '@/pos/money'
 import CashDenominationCounter from '@/shifts/components/CashDenominationCounter.vue'
 import { useShiftStore } from '@/shifts/shiftStore'
-import { useSyncStore } from '@/sync/syncStore'
+import SyncStatusPill from '@/sync/components/SyncStatusPill.vue'
+import AppIcon from '@/ui/AppIcon.vue'
+import AuthCardShell from '@/ui/AuthCardShell.vue'
+import BaseAlert from '@/ui/BaseAlert.vue'
 
 const router = useRouter()
 const authStore = useAuthStore()
 const catalogStore = useCatalogStore()
 const shiftStore = useShiftStore()
-const syncStore = useSyncStore()
 
 const floatInput = ref('200.00')
 const notes = ref('')
@@ -67,132 +69,112 @@ async function handleSignOut(): Promise<void> {
 </script>
 
 <template>
-  <main class="flex min-h-screen items-center justify-center bg-slate-100 p-4">
-    <div class="w-full max-w-lg rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-      <!-- Header -->
-      <div class="flex items-start justify-between border-b border-slate-100 pb-4">
-        <div>
-          <div class="flex items-center gap-2">
-            <span class="font-mono text-xs font-bold text-slate-900">
-              {{ authStore.boundDevice?.code ?? 'UNBOUND' }}
-            </span>
-            <span class="text-xs text-slate-500">{{ authStore.boundDevice?.name }}</span>
-          </div>
-          <h1 class="mt-1 text-lg font-bold text-slate-900">Start of Day — Open Shift</h1>
-          <p class="mt-0.5 text-xs text-slate-500">
-            Signed in as
-            <strong class="font-mono text-slate-800">{{ authStore.user?.staff_id }}</strong>
-            ({{ authStore.user?.name }})
-          </p>
-        </div>
+  <AuthCardShell
+    badge="Start of Day"
+    title="Open Shift"
+    :subtitle="`Signed in as ${authStore.user?.staff_id ?? ''} (${authStore.user?.name ?? ''})`"
+    max-width="lg"
+    :device="authStore.boundDevice"
+  >
+    <template #header-right>
+      <SyncStatusPill compact />
+    </template>
 
-        <span
-          class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-          :class="
-            syncStore.isOnline
-              ? 'bg-emerald-50 text-emerald-700'
-              : 'bg-amber-50 text-amber-700'
-          "
-        >
-          {{ syncStore.isOnline ? 'Online' : 'Offline' }}
-        </span>
-      </div>
-
-      <!-- Open Shift Form -->
-      <form class="mt-5 space-y-4" @submit.prevent="handleOpenShift">
-        <div>
-          <label for="opening-float" class="block text-xs font-medium text-slate-700">
-            Starting Cash Float ({{ currencyCode }})
-          </label>
-          <input
-            id="opening-float"
-            v-model="floatInput"
-            type="text"
-            inputmode="decimal"
-            required
-            placeholder="0.00"
-            class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2.5 font-mono text-base font-semibold text-slate-900 focus:border-slate-900 focus:outline-none"
-          />
-
-          <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
-            <div class="flex flex-wrap gap-1.5">
-              <button
-                v-for="preset in floatPresetsCents"
-                :key="preset"
-                type="button"
-                class="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
-                @click="selectPreset(preset)"
-              >
-                {{ formatMoney(preset, currencyCode) }}
-              </button>
-            </div>
-
-            <button
-              type="button"
-              class="text-xs font-semibold text-emerald-700 hover:text-emerald-900"
-              @click="showDenominationCounter = !showDenominationCounter"
-            >
-              {{ showDenominationCounter ? 'Hide Counter' : 'Count Bills & Coins' }}
-            </button>
-          </div>
-        </div>
-
-        <CashDenominationCounter
-          v-if="showDenominationCounter"
-          :currency-code="currencyCode"
-          @update:total-cents="handleCounterTotal"
+    <form class="space-y-4" @submit.prevent="handleOpenShift">
+      <div>
+        <label for="opening-float" class="block text-xs font-medium text-slate-700">
+          Starting Cash Float ({{ currencyCode }})
+        </label>
+        <input
+          id="opening-float"
+          v-model="floatInput"
+          type="text"
+          inputmode="decimal"
+          required
+          placeholder="0.00"
+          class="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 font-mono text-base font-bold text-slate-900 focus:border-emerald-600 focus:outline-none"
         />
 
-        <div>
-          <label for="shift-notes" class="block text-xs font-medium text-slate-700">
-            Opening Notes (Optional)
-          </label>
-          <textarea
-            id="shift-notes"
-            v-model="notes"
-            rows="2"
-            maxlength="500"
-            placeholder="e.g. Morning shift drawer verified"
-            class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
-          />
-        </div>
+        <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap gap-1.5">
+            <button
+              v-for="preset in floatPresetsCents"
+              :key="preset"
+              type="button"
+              class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+              @click="selectPreset(preset)"
+            >
+              {{ formatMoney(preset, currencyCode) }}
+            </button>
+          </div>
 
-        <p
-          v-if="errorMessage"
-          role="alert"
-          class="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700"
+          <button
+            type="button"
+            class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-900"
+            @click="showDenominationCounter = !showDenominationCounter"
+          >
+            <AppIcon name="calculate" size="sm" />
+            <span>{{ showDenominationCounter ? 'Hide Counter' : 'Count Bills & Coins' }}</span>
+          </button>
+        </div>
+      </div>
+
+      <CashDenominationCounter
+        v-if="showDenominationCounter"
+        :currency-code="currencyCode"
+        @update:total-cents="handleCounterTotal"
+      />
+
+      <div>
+        <label for="shift-notes" class="block text-xs font-medium text-slate-700">
+          Opening Notes (Optional)
+        </label>
+        <textarea
+          id="shift-notes"
+          v-model="notes"
+          rows="2"
+          maxlength="500"
+          placeholder="e.g. Morning shift drawer verified"
+          class="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+        />
+      </div>
+
+      <BaseAlert v-if="errorMessage" tone="error">
+        {{ errorMessage }}
+      </BaseAlert>
+
+      <button
+        type="submit"
+        class="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 py-3 text-sm font-bold text-white shadow-2xs transition hover:bg-emerald-800 disabled:opacity-50"
+        :disabled="submitting"
+      >
+        <AppIcon name="lock_open" size="sm" />
+        <span>{{ submitting ? 'Opening Shift...' : 'Start Day & Open Register' }}</span>
+      </button>
+    </form>
+
+    <template #footer>
+      <div class="flex items-center justify-between text-xs">
+        <button
+          v-if="authStore.canManageTerminal"
+          type="button"
+          class="inline-flex items-center gap-1 font-medium text-slate-600 hover:text-slate-900"
+          @click="router.push({ name: 'setup' })"
         >
-          {{ errorMessage }}
-        </p>
+          <AppIcon name="tune" size="sm" />
+          <span>Terminal Setup</span>
+        </button>
+        <span v-else class="text-slate-400">Register bound</span>
 
         <button
-          type="submit"
-          class="w-full rounded-md bg-emerald-700 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-50"
-          :disabled="submitting"
+          type="button"
+          class="inline-flex items-center gap-1 font-medium text-slate-600 hover:text-slate-900"
+          @click="handleSignOut"
         >
-          {{ submitting ? 'Opening Shift...' : 'Start Day & Open Register' }}
+          <AppIcon name="logout" size="sm" />
+          <span>Sign Out</span>
         </button>
-
-        <div class="flex items-center justify-between border-t border-slate-100 pt-3 text-xs">
-          <button
-            v-if="authStore.canManageTerminal"
-            type="button"
-            class="font-medium text-slate-600 hover:text-slate-900"
-            @click="router.push({ name: 'setup' })"
-          >
-            Terminal Setup
-          </button>
-          <span v-else class="text-slate-400">Register bound</span>
-
-          <button
-            type="button"
-            class="font-medium text-slate-600 hover:text-slate-900"
-            @click="handleSignOut"
-          >
-            Sign Out
-          </button>
-        </div>
-      </form>
-    </div>
-  </main>
+      </div>
+    </template>
+  </AuthCardShell>
 </template>
