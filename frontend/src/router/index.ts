@@ -1,66 +1,45 @@
-import { defineComponent, h } from 'vue'
-import { createRouter, createWebHistory, useRouter } from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router'
 
 import { useAuthStore } from '@/pos/authStore'
 import { useCatalogStore } from '@/pos/catalogStore'
 import { useShiftStore } from '@/shifts/shiftStore'
 import { useSyncStore } from '@/sync/syncStore'
 import LoginView from '@/views/LoginView.vue'
-
-const PosPlaceholderView = defineComponent({
-  name: 'PosPlaceholderView',
-  setup() {
-    const authStore = useAuthStore()
-    const router = useRouter()
-
-    async function handleLogout(): Promise<void> {
-      await authStore.logout()
-      await router.replace({ name: 'login' })
-    }
-
-    return () =>
-      h('main', { class: 'min-h-screen bg-slate-50 p-6' }, [
-        h(
-          'div',
-          {
-            class:
-              'mx-auto flex max-w-3xl items-center justify-between rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm',
-          },
-          [
-            h('span', { class: 'text-slate-700' }, [
-              'Signed in as ',
-              h('strong', { class: 'font-mono text-slate-900' }, authStore.user?.staff_id ?? ''),
-              ` (${authStore.user?.name ?? ''})`,
-            ]),
-            h(
-              'button',
-              {
-                type: 'button',
-                class:
-                  'rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100',
-                onClick: handleLogout,
-              },
-              'Sign Out',
-            ),
-          ],
-        ),
-      ])
-  },
-})
+import PosRegisterView from '@/views/PosRegisterView.vue'
+import ShiftCloseView from '@/views/ShiftCloseView.vue'
+import ShiftOpenView from '@/views/ShiftOpenView.vue'
+import TerminalSetupView from '@/views/TerminalSetupView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
+    {
+      path: '/setup',
+      name: 'setup',
+      component: TerminalSetupView,
+    },
     {
       path: '/login',
       name: 'login',
       component: LoginView,
     },
     {
+      path: '/shift/open',
+      name: 'shift-open',
+      component: ShiftOpenView,
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/shift/close',
+      name: 'shift-close',
+      component: ShiftCloseView,
+      meta: { requiresAuth: true, requiresOpenShift: true },
+    },
+    {
       path: '/',
       name: 'pos',
-      component: PosPlaceholderView,
-      meta: { requiresAuth: true },
+      component: PosRegisterView,
+      meta: { requiresAuth: true, requiresOpenShift: true },
     },
   ],
 })
@@ -83,18 +62,42 @@ router.beforeEach(async (to) => {
     await Promise.all([catalogStore.loadFromIndexedDb(), syncStore.refreshOutboxState()])
 
     if (authStore.isAuthenticated) {
-      await shiftStore.loadActiveShift()
+      await shiftStore.syncActiveShiftFromServer()
       if (syncStore.isOnline) {
         void syncStore.syncNow()
       }
+    } else if (authStore.boundDevice) {
+      await shiftStore.loadActiveShift(authStore.boundDevice.id)
     }
   }
 
+  // 1. Fresh/unconfigured browser must complete Admin Terminal Setup first
+  if (!authStore.isTerminalConfigured && to.name !== 'setup') {
+    return { name: 'setup' }
+  }
+
+  // 2. Auth gate for protected routes
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
     return { name: 'login' }
   }
 
+  // 3. Signed-in users visiting /login go straight to POS or Open Shift
   if (to.name === 'login' && authStore.isAuthenticated) {
+    return { name: shiftStore.hasOpenShift ? 'pos' : 'shift-open' }
+  }
+
+  // 4. Manager-only routes
+  if (to.meta.requiresManager && !authStore.canManageTerminal) {
+    return { name: shiftStore.hasOpenShift ? 'pos' : 'shift-open' }
+  }
+
+  // 5. Open-shift gate for POS and Shift Close
+  if (to.meta.requiresOpenShift && !shiftStore.hasOpenShift) {
+    return { name: 'shift-open' }
+  }
+
+  // 6. If shift is already open, /shift/open redirects to POS
+  if (to.name === 'shift-open' && shiftStore.hasOpenShift) {
     return { name: 'pos' }
   }
 

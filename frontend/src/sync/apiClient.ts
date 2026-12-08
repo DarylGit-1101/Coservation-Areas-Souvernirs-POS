@@ -8,7 +8,47 @@ import type {
   ShopSettingsRecord,
   VariantRecord,
 } from './db'
-import type { ShiftStatus } from '@/pos/types'
+import type { DeviceType, ShiftStatus } from '@/pos/types'
+
+export interface ServerShiftSnapshot {
+  id: string
+  device_id: string
+  opened_by_user_id: number
+  closed_by_user_id: number | null
+  status: ShiftStatus
+  opening_float_cents: number
+  expected_cash_cents: number | null
+  counted_cash_cents: number | null
+  variance_cents: number | null
+  opened_at: string | null
+  closed_at: string | null
+  notes: string | null
+}
+
+export interface DeviceWithShiftRecord extends DeviceRecord {
+  is_active?: boolean
+  active_shift: ServerShiftSnapshot | null
+}
+
+export interface ListDevicesResponse {
+  devices: DeviceWithShiftRecord[]
+}
+
+export interface CreateDeviceRequest {
+  code: string
+  name: string
+  type: DeviceType
+  paired_device_id?: string | null
+}
+
+export interface CreateDeviceResponse {
+  device: DeviceWithShiftRecord
+}
+
+export interface ActiveShiftResponse {
+  device: DeviceWithShiftRecord
+  active_shift: ServerShiftSnapshot | null
+}
 
 export interface LoginResponse {
   token: string
@@ -177,6 +217,23 @@ export class PosApiClient {
         action,
         device_code: deviceCode,
       }),
+    })
+  }
+
+  async listDevices(): Promise<ListDevicesResponse> {
+    return this.request<ListDevicesResponse>('/devices', { method: 'GET' })
+  }
+
+  async createDevice(payload: CreateDeviceRequest): Promise<CreateDeviceResponse> {
+    return this.request<CreateDeviceResponse>('/devices', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    })
+  }
+
+  async getDeviceActiveShift(deviceId: string): Promise<ActiveShiftResponse> {
+    return this.request<ActiveShiftResponse>(`/devices/${encodeURIComponent(deviceId)}/active-shift`, {
+      method: 'GET',
     })
   }
 

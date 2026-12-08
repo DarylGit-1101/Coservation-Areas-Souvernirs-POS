@@ -6,12 +6,14 @@ use App\Enums\PaymentMethod;
 use App\Enums\SaleStatus;
 use App\Enums\ShiftStatus;
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\Device;
 use App\Models\Payment;
 use App\Models\Shift;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class ShiftSyncController extends Controller
@@ -67,8 +69,9 @@ class ShiftSyncController extends Controller
                         : null;
                     $variance = $countedCash !== null ? $countedCash - $expectedCash : null;
 
+                    $closedByUserId = (int) ($shiftData['closed_by_user_id'] ?? $authUserId);
                     $existing->forceFill([
-                        'closed_by_user_id' => $shiftData['closed_by_user_id'] ?? $authUserId,
+                        'closed_by_user_id' => $closedByUserId,
                         'status' => ShiftStatus::Closed,
                         'expected_cash_cents' => $expectedCash,
                         'counted_cash_cents' => $countedCash,
@@ -76,6 +79,22 @@ class ShiftSyncController extends Controller
                         'closed_at' => $shiftData['closed_at'] ?? now(),
                         'notes' => $shiftData['notes'] ?? $existing->notes,
                     ])->save();
+
+                    AuditLog::query()->create([
+                        'id' => (string) Str::uuid(),
+                        'event_type' => 'shift_closed',
+                        'actor_user_id' => $closedByUserId,
+                        'device_id' => $existing->device_id,
+                        'auditable_type' => Shift::class,
+                        'auditable_id' => $existing->id,
+                        'payload' => [
+                            'opening_float_cents' => (int) $existing->opening_float_cents,
+                            'expected_cash_cents' => $expectedCash,
+                            'counted_cash_cents' => $countedCash,
+                            'variance_cents' => $variance,
+                        ],
+                        'occurred_at' => $existing->closed_at ?? now(),
+                    ]);
 
                     return [
                         'id' => $existing->id,
@@ -97,13 +116,16 @@ class ShiftSyncController extends Controller
                     $variance = $countedCash !== null ? $countedCash - $expectedCash : null;
                 }
 
+                $openedByUserId = (int) ($shiftData['opened_by_user_id'] ?? $authUserId);
+                $closedByUserId = $incomingStatus === ShiftStatus::Closed
+                    ? (int) ($shiftData['closed_by_user_id'] ?? $authUserId)
+                    : null;
+
                 $shift = Shift::query()->create([
                     'id' => $shiftData['id'],
                     'device_id' => $shiftData['device_id'],
-                    'opened_by_user_id' => $shiftData['opened_by_user_id'] ?? $authUserId,
-                    'closed_by_user_id' => $incomingStatus === ShiftStatus::Closed
-                        ? ($shiftData['closed_by_user_id'] ?? $authUserId)
-                        : null,
+                    'opened_by_user_id' => $openedByUserId,
+                    'closed_by_user_id' => $closedByUserId,
                     'status' => $incomingStatus,
                     'opening_float_cents' => $openingFloat,
                     'expected_cash_cents' => $expectedCash,
@@ -114,6 +136,22 @@ class ShiftSyncController extends Controller
                         ? ($shiftData['closed_at'] ?? now())
                         : null,
                     'notes' => $shiftData['notes'] ?? null,
+                ]);
+
+                AuditLog::query()->create([
+                    'id' => (string) Str::uuid(),
+                    'event_type' => $incomingStatus === ShiftStatus::Closed ? 'shift_closed' : 'shift_opened',
+                    'actor_user_id' => $closedByUserId ?? $openedByUserId,
+                    'device_id' => $shift->device_id,
+                    'auditable_type' => Shift::class,
+                    'auditable_id' => $shift->id,
+                    'payload' => [
+                        'opening_float_cents' => $openingFloat,
+                        'expected_cash_cents' => $expectedCash,
+                        'counted_cash_cents' => $countedCash,
+                        'variance_cents' => $variance,
+                    ],
+                    'occurred_at' => $shift->closed_at ?? $shift->opened_at ?? now(),
                 ]);
 
                 return [

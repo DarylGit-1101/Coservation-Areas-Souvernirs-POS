@@ -26,9 +26,11 @@ async function handleLogin(): Promise<void> {
 
   try {
     await authStore.login(staffId.value, password.value)
-    await syncStore.syncNow({ forceFullCatalog: true })
-    await shiftStore.loadActiveShift()
-    await router.replace({ name: 'pos' })
+    if (syncStore.isOnline) {
+      await syncStore.syncNow({ forceFullCatalog: true })
+    }
+    await shiftStore.syncActiveShiftFromServer()
+    await router.replace({ name: shiftStore.hasOpenShift ? 'pos' : 'shift-open' })
   } catch (err) {
     errorMessage.value = err instanceof Error ? err.message : 'Unable to sign in.'
   } finally {
@@ -39,10 +41,25 @@ async function handleLogin(): Promise<void> {
 
 <template>
   <main class="flex min-h-screen items-center justify-center bg-slate-100 p-4">
-    <div class="w-full max-w-sm rounded-lg border border-slate-200 bg-white p-6 shadow-xs">
+    <div class="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
       <div class="border-b border-slate-100 pb-4">
         <h1 class="text-base font-bold text-slate-900">Conservation Souvenirs POS</h1>
         <p class="mt-0.5 text-xs text-slate-500">Staff Sign-In</p>
+
+        <div
+          v-if="authStore.boundDevice"
+          class="mt-3 flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
+        >
+          <div>
+            <span class="font-mono font-bold text-slate-900">{{ authStore.boundDevice.code }}</span>
+            <span class="ml-1.5 text-slate-600">{{ authStore.boundDevice.name }}</span>
+          </div>
+          <span
+            class="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-emerald-700"
+          >
+            {{ authStore.boundDevice.type }}
+          </span>
+        </div>
       </div>
 
       <form class="mt-5 space-y-4" @submit.prevent="handleLogin">
@@ -56,6 +73,7 @@ async function handleLogin(): Promise<void> {
             type="text"
             required
             autofocus
+            placeholder="e.g. CSH01"
             autocomplete="username"
             class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm uppercase text-slate-900 focus:border-slate-900 focus:outline-none"
           />
@@ -91,6 +109,16 @@ async function handleLogin(): Promise<void> {
           {{ loading ? 'Signing in...' : 'Sign In' }}
         </button>
       </form>
+
+      <div class="mt-5 border-t border-slate-100 pt-3 text-center">
+        <button
+          type="button"
+          class="text-xs font-medium text-slate-500 hover:text-slate-800"
+          @click="router.push({ name: 'setup' })"
+        >
+          Terminal Setup (Admin)
+        </button>
+      </div>
     </div>
   </main>
 </template>

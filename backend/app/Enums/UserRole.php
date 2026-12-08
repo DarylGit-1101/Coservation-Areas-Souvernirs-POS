@@ -17,4 +17,14 @@ enum UserRole: string
     {
         return in_array($this, [self::Supervisor, self::Admin], true);
     }
+
+    public function canManageDevices(): bool
+    {
+        return in_array($this, [self::Supervisor, self::Admin], true);
+    }
+
+    public function canManageShifts(): bool
+    {
+        return in_array($this, [self::Supervisor, self::Admin], true);
+    }
 }

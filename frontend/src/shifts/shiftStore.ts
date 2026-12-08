@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 
-import { useAuthStore } from '@/pos/authStore'
+import { posApi, useAuthStore } from '@/pos/authStore'
 import { assertSafeInteger } from '@/pos/money'
 import { posDb, type LocalShiftRecord, type ShiftSyncPayload } from '@/sync/db'
 import { useSyncStore } from '@/sync/syncStore'
@@ -14,7 +14,7 @@ export const useShiftStore = defineStore('shifts', () => {
 
   async function loadActiveShift(deviceId?: string | null): Promise<void> {
     const authStore = useAuthStore()
-    const targetDeviceId = deviceId ?? authStore.device?.id
+    const targetDeviceId = deviceId ?? authStore.device?.id ?? authStore.boundDevice?.id
     if (!targetDeviceId) {
       activeShift.value = null
       loaded.value = true
@@ -27,6 +27,56 @@ export const useShiftStore = defineStore('shifts', () => {
     loaded.value = true
   }
 
+  async function syncActiveShiftFromServer(deviceId?: string | null): Promise<LocalShiftRecord | null> {
+    const authStore = useAuthStore()
+    const targetDeviceId = deviceId ?? authStore.device?.id ?? authStore.boundDevice?.id
+    if (!targetDeviceId || !authStore.isAuthenticated) {
+      await loadActiveShift(targetDeviceId)
+      return activeShift.value
+    }
+
+    await loadActiveShift(targetDeviceId)
+
+    try {
+      const response = await posApi.getDeviceActiveShift(targetDeviceId)
+      const serverShift = response.active_shift
+
+      if (serverShift && serverShift.status === 'open') {
+        const localRecord: LocalShiftRecord = {
+          id: serverShift.id,
+          device_id: serverShift.device_id,
+          opened_by_user_id: serverShift.opened_by_user_id,
+          closed_by_user_id: serverShift.closed_by_user_id,
+          status: serverShift.status,
+          opening_float_cents: serverShift.opening_float_cents,
+          expected_cash_cents: serverShift.expected_cash_cents,
+          counted_cash_cents: serverShift.counted_cash_cents,
+          variance_cents: serverShift.variance_cents,
+          opened_at: serverShift.opened_at ?? new Date().toISOString(),
+          closed_at: serverShift.closed_at,
+          notes: serverShift.notes,
+          synced: true,
+        }
+
+        await posDb.shifts.put(localRecord)
+        activeShift.value = localRecord
+        loaded.value = true
+        return localRecord
+      }
+
+      // If server reports no open shift, clear any already-synced local open shift
+      if (activeShift.value?.synced) {
+        await posDb.shifts.update(activeShift.value.id, { status: 'closed' })
+        activeShift.value = null
+      }
+    } catch {
+      // Offline or unreachable: keep local IndexedDB shift state
+    }
+
+    loaded.value = true
+    return activeShift.value
+  }
+
   async function openShift(openingFloatCents: number, notes: string | null = null): Promise<LocalShiftRecord> {
     assertSafeInteger(openingFloatCents, 'openingFloatCents')
     if (openingFloatCents < 0) {
@@ -34,7 +84,8 @@ export const useShiftStore = defineStore('shifts', () => {
     }
 
     const authStore = useAuthStore()
-    if (!authStore.user || !authStore.device) {
+    const targetDevice = authStore.device ?? authStore.boundDevice
+    if (!authStore.user || !targetDevice) {
       throw new Error('Must be signed into an active POS device to open a shift.')
     }
 
@@ -47,7 +98,7 @@ export const useShiftStore = defineStore('shifts', () => {
 
     const shiftRecord: LocalShiftRecord = {
       id: shiftId,
-      device_id: authStore.device.id,
+      device_id: targetDevice.id,
       opened_by_user_id: authStore.user.id,
       closed_by_user_id: null,
       status: 'open',
@@ -202,6 +253,7 @@ export const useShiftStore = defineStore('shifts', () => {
     loaded,
     hasOpenShift,
     loadActiveShift,
+    syncActiveShiftFromServer,
     openShift,
     calculateExpectedCashCents,
     closeActiveShift,

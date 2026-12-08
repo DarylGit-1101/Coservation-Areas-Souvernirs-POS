@@ -28,12 +28,13 @@ class SyncApiTest extends TestCase
 
     public function test_shift_sync_is_idempotent_and_calculates_expected_cash_on_close(): void
     {
-        $cashier = User::query()->where('email', 'cashier@conservation-pos.local')->firstOrFail();
+        $supervisor = User::query()->where('staff_id', 'SUP01')->firstOrFail();
+        $cashier = User::query()->where('staff_id', 'CSH01')->firstOrFail();
         $device = Device::query()->where('code', 'REG1')->firstOrFail();
         $variant = ProductVariant::query()->where('sku', 'MAG-HB-01')->firstOrFail();
         $shiftId = (string) Str::uuid();
 
-        // 1. Open shift offline and sync
+        // 1. Open shift offline as supervisor and sync
         $openPayload = [
             'shifts' => [[
                 'id' => $shiftId,
@@ -44,18 +45,18 @@ class SyncApiTest extends TestCase
             ]],
         ];
 
-        $this->actingAs($cashier, 'sanctum')
+        $this->actingAs($supervisor, 'sanctum')
             ->postJson('/api/sync/shifts', $openPayload)
             ->assertOk()
             ->assertJsonPath('results.0.status', 'created');
 
         // Retrying open shift is idempotent
-        $this->actingAs($cashier, 'sanctum')
+        $this->actingAs($supervisor, 'sanctum')
             ->postJson('/api/sync/shifts', $openPayload)
             ->assertOk()
             ->assertJsonPath('results.0.status', 'duplicate');
 
-        // 2. Sync a cash sale of 2400 cents inside that shift
+        // 2. Cashier syncs a cash sale of 2400 cents inside that shift
         $this->actingAs($cashier, 'sanctum')
             ->postJson('/api/sync/sales', [
                 'sales' => [$this->buildSalePayload($device->id, $shiftId, $variant, 2, 2400)],
@@ -63,7 +64,7 @@ class SyncApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('results.0.status', 'created');
 
-        // 3. Close shift with blind counted cash of 12500 (100 cents over expected 12400)
+        // 3. Supervisor closes shift with blind counted cash of 12500 (100 cents over expected 12400)
         $closePayload = [
             'shifts' => [[
                 'id' => $shiftId,
@@ -76,7 +77,7 @@ class SyncApiTest extends TestCase
             ]],
         ];
 
-        $this->actingAs($cashier, 'sanctum')
+        $this->actingAs($supervisor, 'sanctum')
             ->postJson('/api/sync/shifts', $closePayload)
             ->assertOk()
             ->assertJsonPath('results.0.status', 'updated')
@@ -85,12 +86,54 @@ class SyncApiTest extends TestCase
             ->assertJsonPath('results.0.shift.variance_cents', 100);
 
         // Retrying close does not mutate the closed shift
-        $this->actingAs($cashier, 'sanctum')
+        $this->actingAs($supervisor, 'sanctum')
             ->postJson('/api/sync/shifts', $closePayload)
             ->assertOk()
             ->assertJsonPath('results.0.status', 'duplicate');
 
         $this->assertSame(1, Shift::query()->count());
+        $this->assertSame(1, AuditLog::query()->where('event_type', 'shift_opened')->where('auditable_id', $shiftId)->count());
+        $this->assertSame(1, AuditLog::query()->where('event_type', 'shift_closed')->where('auditable_id', $shiftId)->count());
+    }
+
+    public function test_cashier_can_open_and_close_shift_with_audit_logs(): void
+    {
+        $cashier = User::query()->where('staff_id', 'CSH01')->firstOrFail();
+        $device = Device::query()->where('code', 'REG1')->firstOrFail();
+        $shiftId = (string) Str::uuid();
+
+        $this->actingAs($cashier, 'sanctum')
+            ->postJson('/api/sync/shifts', [
+                'shifts' => [[
+                    'id' => $shiftId,
+                    'device_id' => $device->id,
+                    'status' => ShiftStatus::Open->value,
+                    'opening_float_cents' => 15000,
+                    'opened_at' => now()->subHour()->toIso8601String(),
+                ]],
+            ])
+            ->assertOk()
+            ->assertJsonPath('results.0.status', 'created');
+
+        $this->actingAs($cashier, 'sanctum')
+            ->postJson('/api/sync/shifts', [
+                'shifts' => [[
+                    'id' => $shiftId,
+                    'device_id' => $device->id,
+                    'status' => ShiftStatus::Closed->value,
+                    'opening_float_cents' => 15000,
+                    'counted_cash_cents' => 15000,
+                    'opened_at' => now()->subHour()->toIso8601String(),
+                    'closed_at' => now()->toIso8601String(),
+                ]],
+            ])
+            ->assertOk()
+            ->assertJsonPath('results.0.status', 'updated')
+            ->assertJsonPath('results.0.shift.expected_cash_cents', 15000)
+            ->assertJsonPath('results.0.shift.variance_cents', 0);
+
+        $this->assertSame(1, AuditLog::query()->where('event_type', 'shift_opened')->where('auditable_id', $shiftId)->count());
+        $this->assertSame(1, AuditLog::query()->where('event_type', 'shift_closed')->where('auditable_id', $shiftId)->count());
     }
 
     public function test_sale_sync_is_idempotent_and_deducts_stock_once(): void
