@@ -197,9 +197,6 @@ class ShiftSyncController extends Controller
         return $openingFloatCents + $cashSalesCents;
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     private function formatShift(Shift $shift): array
     {
         return [

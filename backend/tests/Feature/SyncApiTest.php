@@ -283,9 +283,6 @@ class SyncApiTest extends TestCase
             ->assertJsonValidationErrors(['sales.0.receipt_number']);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     private function buildSalePayload(
         string $deviceId,
         ?string $shiftId,

@@ -98,7 +98,6 @@ onBeforeUnmount(() => {
     @close="emit('close')"
   >
     <div class="p-5">
-      <!-- PIN Dots -->
       <div class="flex items-center justify-center gap-2.5 py-1">
         <span
           v-for="index in MAX_PIN_LENGTH"
@@ -116,7 +115,6 @@ onBeforeUnmount(() => {
         {{ errorMessage }}
       </BaseAlert>
 
-      <!-- Touch Keypad -->
       <div class="mt-4 grid grid-cols-3 gap-2">
         <button
           v-for="digit in ['1', '2', '3', '4', '5', '6', '7', '8', '9']"

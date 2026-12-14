@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/pos/authStore'
 import { useCartStore } from '@/pos/cartStore'
-import type { ProductWithVariants } from '@/pos/catalogStore'
+import { useCatalogStore, type ProductWithVariants } from '@/pos/catalogStore'
+import DiscountModal, { type DiscountTarget } from '@/pos/components/DiscountModal.vue'
 import PaymentModal from '@/pos/components/PaymentModal.vue'
 import PinSwitchModal from '@/pos/components/PinSwitchModal.vue'
 import PosCartPanel from '@/pos/components/PosCartPanel.vue'
@@ -12,18 +13,33 @@ import PosCatalogPanel from '@/pos/components/PosCatalogPanel.vue'
 import PosTopBar from '@/pos/components/PosTopBar.vue'
 import ReceiptModal from '@/pos/components/ReceiptModal.vue'
 import VariantPickerModal from '@/pos/components/VariantPickerModal.vue'
-import type { LocalSaleRecord, VariantRecord } from '@/sync/db'
+import { formatBps, formatMoney } from '@/pos/money'
+import type { LocalSaleRecord, ParkedCartLine, VariantRecord } from '@/sync/db'
+import AppIcon from '@/ui/AppIcon.vue'
 import { useToast } from '@/ui/useToast'
 
 const router = useRouter()
 const authStore = useAuthStore()
 const cartStore = useCartStore()
+const catalogStore = useCatalogStore()
 const toast = useToast()
 
 const showPinSwitch = ref(false)
 const showPaymentModal = ref(false)
 const activeReceiptSale = ref<LocalSaleRecord | null>(null)
 const variantPickerProduct = ref<ProductWithVariants | null>(null)
+const discountTarget = ref<DiscountTarget | null>(null)
+
+const currencyCode = computed(() => catalogStore.shopSettings.currency_code || 'MYR')
+
+const activeCartDiscountLabel = computed(() => {
+  if (!cartStore.cartDiscountType || cartStore.cartDiscountValue <= 0) {
+    return null
+  }
+  return cartStore.cartDiscountType === 'percent'
+    ? `-${formatBps(cartStore.cartDiscountValue)}`
+    : `-${formatMoney(cartStore.cartDiscountValue, currencyCode.value)}`
+})
 
 function handleSelectProduct(product: ProductWithVariants): void {
   if (product.variants.length === 1) {
@@ -61,6 +77,14 @@ function handleReprintLastReceipt(): void {
   }
 }
 
+function handleOpenLineDiscount(line: ParkedCartLine): void {
+  discountTarget.value = { scope: 'line', line }
+}
+
+function handleDiscountApplied(message: string): void {
+  toast.success(message)
+}
+
 function handleSwitchedCashier(staffName: string): void {
   toast.success(`Switched cashier to ${staffName}`)
 }
@@ -82,8 +106,54 @@ async function handleSignOut(): Promise<void> {
 
     <div class="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[1fr_372px]">
       <PosCatalogPanel @select-product="handleSelectProduct" />
-      <PosCartPanel @charge="handleCharge" @reprint-last="handleReprintLastReceipt" />
+      <PosCartPanel
+        @charge="handleCharge"
+        @reprint-last="handleReprintLastReceipt"
+        @open-line-discount="handleOpenLineDiscount"
+      >
+        <template v-if="!cartStore.isEmpty" #tools>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition"
+              :class="
+                activeCartDiscountLabel
+                  ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              "
+              @click="discountTarget = { scope: 'cart' }"
+            >
+              <AppIcon name="percent" size="sm" />
+              <span>
+                {{
+                  activeCartDiscountLabel
+                    ? `Cart Discount ${activeCartDiscountLabel}`
+                    : 'Add Discount'
+                }}
+              </span>
+            </button>
+
+            <button
+              v-if="activeCartDiscountLabel"
+              type="button"
+              class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-rose-200 text-rose-600 transition hover:bg-rose-50"
+              aria-label="Remove cart discount"
+              title="Remove cart discount"
+              @click="cartStore.setCartDiscount(null, 0)"
+            >
+              <AppIcon name="close" size="sm" />
+            </button>
+          </div>
+        </template>
+      </PosCartPanel>
     </div>
+
+    <DiscountModal
+      v-if="discountTarget"
+      :target="discountTarget"
+      @close="discountTarget = null"
+      @applied="handleDiscountApplied"
+    />
 
     <VariantPickerModal
       v-if="variantPickerProduct"

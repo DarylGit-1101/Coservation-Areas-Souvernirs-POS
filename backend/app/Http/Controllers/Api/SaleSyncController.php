@@ -181,7 +181,6 @@ class SaleSyncController extends Controller
                     'notes' => $saleData['notes'] ?? null,
                 ]);
 
-                // Preload referenced variants with parent product for inventory tracking check
                 $variantIds = collect($saleData['items'])
                     ->pluck('product_variant_id')
                     ->filter()

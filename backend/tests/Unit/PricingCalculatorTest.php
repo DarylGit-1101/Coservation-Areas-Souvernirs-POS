@@ -9,9 +9,6 @@ use PHPUnit\Framework\TestCase;
 
 class PricingCalculatorTest extends TestCase
 {
-    /**
-     * @return array<string, array{0: array<string, mixed>, 1: array<string, mixed>}>
-     */
     public static function goldenCasesProvider(): array
     {
         $path = dirname(__DIR__, 3).DIRECTORY_SEPARATOR.'shared'.DIRECTORY_SEPARATOR.'pricing_cases.json';
@@ -25,10 +22,6 @@ class PricingCalculatorTest extends TestCase
         return $cases;
     }
 
-    /**
-     * @param  array<string, mixed>  $input
-     * @param  array<string, mixed>  $expected
-     */
     #[DataProvider('goldenCasesProvider')]
     public function test_matches_shared_golden_pricing_cases(array $input, array $expected): void
     {

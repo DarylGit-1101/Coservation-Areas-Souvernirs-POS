@@ -269,10 +269,6 @@ export function createPosDatabase(name?: string, options?: DexieOptions): PosDat
 
 export const posDb = createPosDatabase()
 
-/**
- * Request persistent IndexedDB storage from the browser so offline POS data
- * is protected from automatic storage pressure eviction.
- */
 export async function requestPersistentStorage(): Promise<boolean> {
   if (typeof navigator !== 'undefined' && navigator.storage?.persist) {
     try {

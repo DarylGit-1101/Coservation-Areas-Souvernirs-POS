@@ -1,7 +1,4 @@
-/**
- * Pure integer minor-unit (cents/sen) formatting and parsing helpers.
- * Zero floating-point arithmetic is used anywhere in this module.
- */
+// Integer minor-unit (cents/sen) helpers — no floating-point arithmetic.
 
 export function assertSafeInteger(value: number, label = 'Monetary value'): void {
   if (!Number.isSafeInteger(value)) {
@@ -13,9 +10,6 @@ function addThousandsSeparators(digits: string): string {
   return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
 }
 
-/**
- * Format integer minor units (e.g. 1350 -> "MYR 13.50") without floating-point division.
- */
 export function formatMoney(cents: number | null | undefined, currency = 'MYR'): string {
   if (cents === null || cents === undefined) {
     return '—'
@@ -31,9 +25,6 @@ export function formatMoney(cents: number | null | undefined, currency = 'MYR'):
   return `${sign}${currency} ${major}.${minor}`
 }
 
-/**
- * Convert integer cents to a plain decimal string (e.g. 4500 -> "45.00") for inputs/receipts.
- */
 export function centsToDecimal(cents: number | null | undefined): string {
   if (cents === null || cents === undefined) {
     return '0.00'
@@ -49,10 +40,6 @@ export function centsToDecimal(cents: number | null | undefined): string {
   return `${sign}${major}.${minor}`
 }
 
-/**
- * Parse a decimal currency string (e.g. "45.50") or whole integer major units into integer cents
- * without using parseFloat or floating-point multiplication.
- */
 export function decimalToCents(value: string | number | null | undefined): number {
   if (value === null || value === undefined || value === '') {
     return 0
@@ -85,9 +72,6 @@ export function decimalToCents(value: string | number | null | undefined): numbe
   return total === 0 ? 0 : total
 }
 
-/**
- * Format basis points (e.g. 600 -> "6.00%") without floating-point math.
- */
 export function formatBps(bps: number | null | undefined): string {
   if (bps === null || bps === undefined) {
     return 'Default'
@@ -103,9 +87,6 @@ export function formatBps(bps: number | null | undefined): string {
   return `${sign}${whole}.${frac}%`
 }
 
-/**
- * Suggest smart quick-cash tender amounts in integer cents for a given total (e.g. 1350 -> [1350, 1500, 2000, 5000, 10000]).
- */
 export function suggestQuickCashTenders(grandTotalCents: number): number[] {
   assertSafeInteger(grandTotalCents, 'grandTotalCents')
   if (grandTotalCents <= 0) {

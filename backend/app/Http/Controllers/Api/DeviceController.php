@@ -104,9 +104,6 @@ class DeviceController extends Controller
         ]);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     private function formatDevice(Device $device, ?Shift $openShift): array
     {
         return [
@@ -122,9 +119,6 @@ class DeviceController extends Controller
         ];
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     private function formatShift(Shift $shift): array
     {
         return [

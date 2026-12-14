@@ -12,9 +12,6 @@ final class Money
         return ShopSetting::current()?->currency_code ?? 'MYR';
     }
 
-    /**
-     * Format integer minor units (cents/sen) for display without using floats.
-     */
     public static function format(?int $cents, ?string $currency = null): string
     {
         if ($cents === null) {
@@ -30,9 +27,6 @@ final class Money
         return "{$sign}{$currency} {$major}.{$minor}";
     }
 
-    /**
-     * Convert integer cents to a plain decimal string (e.g. 4500 -> "45.00") for form hydration.
-     */
     public static function centsToDecimal(?int $cents): string
     {
         if ($cents === null) {
@@ -47,9 +41,6 @@ final class Money
         return "{$sign}{$major}.{$minor}";
     }
 
-    /**
-     * Parse a decimal currency string (e.g. "45.50") into integer cents without floating-point math.
-     */
     public static function decimalToCents(string|int|null $value): int
     {
         if ($value === null || $value === '') {
@@ -73,9 +64,6 @@ final class Money
         return $sign * ($major * 100 + $minor);
     }
 
-    /**
-     * Format basis points (e.g. 600 -> "6.00%") without floating-point math.
-     */
     public static function formatBps(?int $bps): string
     {
         if ($bps === null) {

@@ -1,9 +1,5 @@
 import { onMounted, onUnmounted } from 'vue'
 
-/**
- * Global zero-click USB / Bluetooth HID barcode scanner listener.
- * Captures rapid keystrokes ending in Enter whenever focus is not in a text input.
- */
 export function useHardwareScanner(
   onBarcode: (barcode: string) => void,
   isEnabled: () => boolean = () => true,

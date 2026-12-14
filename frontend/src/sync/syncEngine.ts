@@ -17,10 +17,6 @@ export interface FlushOutboxSummary {
   serverTime: string | null
 }
 
-/**
- * Synchronize the POS catalog, settings, and devices from Laravel into IndexedDB (Dexie).
- * Supports both initial full download and incremental `?updated_since=` delta syncs.
- */
 export async function syncCatalogFromServer(
   db: PosDatabase,
   api: PosApiClient,
@@ -31,7 +27,7 @@ export async function syncCatalogFromServer(
 
   const payload = await api.bootstrap(updatedSince)
 
-  // Compute pending local stock deductions from unsynced completed sales so server stock doesn't mask offline sales
+  // Subtract unsynced local sales so server stock doesn't mask offline deductions.
   const allLocalSales = await db.sales.toArray()
   const unsyncedDeltas = new Map<number, number>()
   for (const sale of allLocalSales) {
@@ -129,11 +125,7 @@ export async function syncCatalogFromServer(
 
 const MAX_SALES_BATCH_SIZE = 50
 
-/**
- * Flush queued offline operations from `db.outbox` in strict chronological (`seq`) order:
- * `shift_open` -> consecutive `sale_create` batches -> `shift_close`.
- * Halts immediately on the first error so causal foreign-key and EOD cash order is preserved.
- */
+// Replay outbox in strict seq order; halt on first error to preserve FK and EOD cash order.
 export async function flushOutbox(db: PosDatabase, api: PosApiClient): Promise<FlushOutboxSummary> {
   const queue = await db.outbox.orderBy('seq').toArray()
   if (queue.length === 0) {
@@ -148,7 +140,6 @@ export async function flushOutbox(db: PosDatabase, api: PosApiClient): Promise<F
     const entry = queue[index]!
 
     if (entry.type === 'sale_create') {
-      // Group consecutive sale_create items up to MAX_SALES_BATCH_SIZE
       const batch: OutboxRecord[] = []
       while (
         index < queue.length &&
@@ -194,7 +185,6 @@ export async function flushOutbox(db: PosDatabase, api: PosApiClient): Promise<F
         }
       }
     } else {
-      // Single shift_open or shift_close transition at exact chronological boundary
       index++
       try {
         await markBatchStatus(db, [entry], 'syncing')
@@ -206,8 +196,7 @@ export async function flushOutbox(db: PosDatabase, api: PosApiClient): Promise<F
         await db.transaction('rw', [db.shifts, db.outbox], async () => {
           const localShift = await db.shifts.get(entry.entity_id)
           if (localShift) {
-            // Only mark local shift as fully synced if its current local status matches what we just synced
-            // (e.g. if shift was opened and closed offline, shift_open shouldn't mark the closed shift synced prematurely)
+            // Don't mark an offline-closed shift synced when only its shift_open has flushed.
             const fullySynced = localShift.status === shiftPayload.status
             await db.shifts.put({
               ...localShift,

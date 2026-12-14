@@ -46,7 +46,6 @@ function handlePrint(): void {
     max-width="md"
     @close="emit('close')"
   >
-    <!-- Change Due / Total Paid Callout -->
     <div class="border-b border-emerald-200 bg-emerald-50 px-5 py-4 text-center">
       <div v-if="sale.change_cents > 0">
         <p class="text-xs font-semibold text-emerald-800">Change Due to Customer</p>
@@ -62,7 +61,6 @@ function handlePrint(): void {
       </div>
     </div>
 
-    <!-- Printable 80mm Thermal Receipt Preview (matches #printable-receipt in main.css) -->
     <div class="bg-slate-50 p-4">
       <div
         id="printable-receipt"

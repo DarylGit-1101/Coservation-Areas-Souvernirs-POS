@@ -3,23 +3,33 @@ import { computed } from 'vue'
 
 import { useCartStore } from '@/pos/cartStore'
 import { useCatalogStore } from '@/pos/catalogStore'
-import { formatMoney } from '@/pos/money'
+import { formatBps, formatMoney } from '@/pos/money'
+import type { ParkedCartLine } from '@/sync/db'
 import AppIcon from '@/ui/AppIcon.vue'
 
 const emit = defineEmits<{
   charge: []
   reprintLast: []
+  openLineDiscount: [line: ParkedCartLine]
 }>()
 
 const cartStore = useCartStore()
 const catalogStore = useCatalogStore()
 
 const currencyCode = computed(() => catalogStore.shopSettings.currency_code || 'MYR')
+
+function formatLineDiscountBadge(line: ParkedCartLine): string | null {
+  if (!line.discount_type || line.discount_value <= 0) {
+    return null
+  }
+  return line.discount_type === 'percent'
+    ? `-${formatBps(line.discount_value)}`
+    : `-${formatMoney(line.discount_value, currencyCode.value)}`
+}
 </script>
 
 <template>
   <aside class="flex min-h-0 flex-col bg-white">
-    <!-- Cart Header -->
     <div class="flex shrink-0 items-center justify-between border-b border-slate-200 px-4 py-3">
       <div class="flex items-center gap-2">
         <AppIcon name="shopping_bag" size="sm" class="text-emerald-700" />
@@ -55,7 +65,6 @@ const currencyCode = computed(() => catalogStore.shopSettings.currency_code || '
       </div>
     </div>
 
-    <!-- Line Items -->
     <div class="min-h-0 flex-1 overflow-y-auto p-3">
       <div
         v-if="cartStore.isEmpty"
@@ -76,7 +85,12 @@ const currencyCode = computed(() => catalogStore.shopSettings.currency_code || '
           :key="line.line_id"
           class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 transition hover:border-slate-300"
         >
-          <div class="flex items-start justify-between gap-2">
+          <button
+            type="button"
+            class="flex w-full items-start justify-between gap-2 text-left"
+            title="Tap to apply or edit item discount"
+            @click="emit('openLineDiscount', line)"
+          >
             <div class="min-w-0">
               <p class="truncate text-sm font-semibold text-slate-900">
                 {{ line.product_name }}
@@ -89,21 +103,42 @@ const currencyCode = computed(() => catalogStore.shopSettings.currency_code || '
               </p>
             </div>
 
-            <span class="shrink-0 font-mono text-sm font-bold text-slate-900">
-              {{
-                formatMoney(
-                  cartStore.totals.lines[idx]?.line_total_cents ??
-                    line.unit_price_cents * line.quantity,
-                  currencyCode,
-                )
-              }}
-            </span>
-          </div>
+            <div class="shrink-0 text-right">
+              <span class="block font-mono text-sm font-bold text-slate-900">
+                {{
+                  formatMoney(
+                    cartStore.totals.lines[idx]?.line_total_cents ??
+                      line.unit_price_cents * line.quantity,
+                    currencyCode,
+                  )
+                }}
+              </span>
+              <span
+                v-if="(cartStore.totals.lines[idx]?.discount_cents ?? 0) > 0"
+                class="block font-mono text-[10px] text-slate-400 line-through"
+              >
+                {{ formatMoney(line.unit_price_cents * line.quantity, currencyCode) }}
+              </span>
+            </div>
+          </button>
 
           <div class="mt-2.5 flex items-center justify-between">
-            <span class="font-mono text-xs text-slate-500">
-              {{ formatMoney(line.unit_price_cents, currencyCode) }} ea
-            </span>
+            <button
+              type="button"
+              class="flex items-center gap-1.5 text-left"
+              title="Tap to apply or edit item discount"
+              @click="emit('openLineDiscount', line)"
+            >
+              <span class="font-mono text-xs text-slate-500">
+                {{ formatMoney(line.unit_price_cents, currencyCode) }} ea
+              </span>
+              <span
+                v-if="formatLineDiscountBadge(line)"
+                class="rounded-md bg-rose-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-rose-700"
+              >
+                {{ formatLineDiscountBadge(line) }}
+              </span>
+            </button>
 
             <div class="flex items-center gap-1.5">
               <button
@@ -131,12 +166,10 @@ const currencyCode = computed(() => catalogStore.shopSettings.currency_code || '
       </ul>
     </div>
 
-    <!-- Optional Extension Slot (Hold / Discount / Custom Item) -->
     <div v-if="$slots.tools" class="shrink-0 border-t border-slate-200 bg-white px-4 py-2.5">
       <slot name="tools" />
     </div>
 
-    <!-- Totals & Charge CTA -->
     <div class="shrink-0 space-y-3 border-t border-slate-200 bg-slate-50 p-4">
       <dl class="space-y-1.5 text-xs">
         <div class="flex items-center justify-between text-slate-600">

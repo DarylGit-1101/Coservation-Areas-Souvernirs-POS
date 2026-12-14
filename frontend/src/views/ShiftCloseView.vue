@@ -114,7 +114,6 @@ async function handleLockAndSignOut(): Promise<void> {
       </button>
     </template>
 
-    <!-- Post-Close Summary -->
     <section v-if="closedSummary" class="space-y-4">
       <BaseAlert tone="success">
         {{
@@ -188,7 +187,6 @@ async function handleLockAndSignOut(): Promise<void> {
       </div>
     </section>
 
-    <!-- Blind Cash Count Form -->
     <form v-else class="space-y-4" @submit.prevent="handleCloseShift">
       <BaseAlert
         v-if="!syncStore.isOnline || syncStore.pendingCount > 0"

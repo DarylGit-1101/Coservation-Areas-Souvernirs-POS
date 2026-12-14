@@ -12,9 +12,6 @@ class BarcodeScanned implements ShouldBroadcastNow
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
-    /**
-     * @param  array<string, mixed>|null  $variant
-     */
     public function __construct(
         public readonly string $targetDeviceId,
         public readonly string $scannerDeviceId,
@@ -25,9 +22,6 @@ class BarcodeScanned implements ShouldBroadcastNow
         public readonly ?array $variant = null,
     ) {}
 
-    /**
-     * @return array<int, PrivateChannel>
-     */
     public function broadcastOn(): array
     {
         return [
@@ -40,9 +34,6 @@ class BarcodeScanned implements ShouldBroadcastNow
         return 'barcode.scanned';
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function broadcastWith(): array
     {
         return [

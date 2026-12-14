@@ -74,32 +74,26 @@ router.beforeEach(async (to) => {
     }
   }
 
-  // 1. Fresh/unconfigured browser must complete Admin Terminal Setup first
   if (!authStore.isTerminalConfigured && to.name !== 'setup') {
     return { name: 'setup' }
   }
 
-  // 2. Auth gate for protected routes
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
     return { name: 'login' }
   }
 
-  // 3. Signed-in users visiting /login go straight to POS or Open Shift
   if (to.name === 'login' && authStore.isAuthenticated) {
     return { name: shiftStore.hasOpenShift ? 'pos' : 'shift-open' }
   }
 
-  // 4. Manager-only routes
   if (to.meta.requiresManager && !authStore.canManageTerminal) {
     return { name: shiftStore.hasOpenShift ? 'pos' : 'shift-open' }
   }
 
-  // 5. Open-shift gate for POS and Shift Close
   if (to.meta.requiresOpenShift && !shiftStore.hasOpenShift) {
     return { name: 'shift-open' }
   }
 
-  // 6. If shift is already open, /shift/open redirects to POS
   if (to.name === 'shift-open' && shiftStore.hasOpenShift) {
     return { name: 'pos' }
   }

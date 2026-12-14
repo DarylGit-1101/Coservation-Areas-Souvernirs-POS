@@ -160,7 +160,6 @@ onMounted(() => {
       </button>
     </template>
 
-    <!-- Step 1: Admin Authentication -->
     <section v-if="!isManagerSignedIn" class="space-y-4">
       <BaseAlert tone="warning" title="Admin required">
         Sign in with an Admin Staff ID to configure which register this machine belongs to.
@@ -211,7 +210,6 @@ onMounted(() => {
       </form>
     </section>
 
-    <!-- Step 2: Select or Create Register -->
     <section v-else class="space-y-4">
       <div
         class="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs"
@@ -280,7 +278,6 @@ onMounted(() => {
         {{ setupError }}
       </BaseAlert>
 
-      <!-- Existing Devices -->
       <div v-if="activeTab === 'existing'" class="space-y-2.5">
         <div class="flex items-center justify-between">
           <p class="text-xs font-medium text-slate-600">Active registers &amp; mobile devices</p>
@@ -345,7 +342,6 @@ onMounted(() => {
         </ul>
       </div>
 
-      <!-- Create Device -->
       <form v-else class="space-y-4" @submit.prevent="handleCreateDevice">
         <div>
           <label for="device-code" class="block text-xs font-medium text-slate-700">

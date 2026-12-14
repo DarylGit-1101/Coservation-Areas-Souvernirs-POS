@@ -27,10 +27,6 @@ export interface CheckoutTenderDraft {
   reference?: string | null
 }
 
-/**
- * Build a collision-free offline receipt number <= 40 chars prefixed with device code.
- * Example: "REG1-20261203-A9F4C2"
- */
 export function generateReceiptNumber(deviceCode: string, date = new Date()): string {
   const cleanCode = deviceCode.trim().toUpperCase().slice(0, 12) || 'POS'
   const yyyy = String(date.getFullYear())
@@ -252,10 +248,6 @@ export const useCartStore = defineStore('cart', () => {
     await loadParkedCarts()
   }
 
-  /**
-   * Complete checkout offline/online: computes final deterministic totals, writes immutable receipt
-   * snapshot, deducts local IndexedDB stock deltas, and enqueues `sale_create` in `posDb.outbox`.
-   */
   async function completeCheckout(tenders: CheckoutTenderDraft[]): Promise<LocalSaleRecord> {
     if (lines.value.length === 0) {
       throw new Error('Cannot checkout an empty cart.')
@@ -380,7 +372,6 @@ export const useCartStore = defineStore('cart', () => {
     await posDb.transaction('rw', [posDb.sales, posDb.variants, posDb.outbox], async () => {
       await posDb.sales.put(localSale)
 
-      // Deduct local stock via delta for tracked variants
       for (const line of lines.value) {
         if (!line.is_custom_item && line.variant_id !== null && line.track_inventory) {
           const existingVariant = await posDb.variants.get(line.variant_id)

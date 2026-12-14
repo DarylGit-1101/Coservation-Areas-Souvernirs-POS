@@ -20,10 +20,6 @@ class Login extends BaseLogin
             ->autofocus();
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     * @return array<string, mixed>
-     */
     protected function getCredentialsFromFormData(#[SensitiveParameter] array $data): array
     {
         $login = trim((string) ($data['login'] ?? ''));

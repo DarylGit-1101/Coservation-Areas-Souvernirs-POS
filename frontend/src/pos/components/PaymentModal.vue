@@ -191,7 +191,6 @@ async function handleCompleteSale(): Promise<void> {
     @close="emit('close')"
   >
     <div class="grid grid-cols-1 md:grid-cols-[248px_1fr]">
-      <!-- Left Column: Running Balance & Conservation Donation -->
       <div
         class="space-y-4 border-b border-slate-200 bg-slate-50 p-4 md:border-b-0 md:border-r"
       >
@@ -218,7 +217,6 @@ async function handleCompleteSale(): Promise<void> {
           </p>
         </div>
 
-        <!-- Conservation Donation -->
         <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3">
           <div class="flex items-center justify-between">
             <span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-900">
@@ -262,7 +260,6 @@ async function handleCompleteSale(): Promise<void> {
           </div>
         </div>
 
-        <!-- Applied Payments Ledger -->
         <div>
           <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
             Applied Payments
@@ -315,9 +312,7 @@ async function handleCompleteSale(): Promise<void> {
         </div>
       </div>
 
-      <!-- Right Column: Tender Entry -->
       <div class="space-y-4 p-5">
-        <!-- Payment Method Selector -->
         <div class="grid grid-cols-3 gap-2">
           <button
             v-for="method in paymentMethods"
@@ -336,7 +331,6 @@ async function handleCompleteSale(): Promise<void> {
           </button>
         </div>
 
-        <!-- Paid in Full Banner -->
         <BaseAlert
           v-if="remainingDueCents === 0 && grandTotalCents > 0"
           tone="success"
@@ -350,7 +344,6 @@ async function handleCompleteSale(): Promise<void> {
           <template v-else>Exact amount received. Complete the sale below.</template>
         </BaseAlert>
 
-        <!-- Active Method Input -->
         <div v-else-if="remainingDueCents > 0" class="space-y-4">
           <div v-if="activeMethod === 'cash'">
             <p class="mb-2 text-xs font-medium text-slate-600">Quick Cash (1-Tap)</p>

@@ -89,7 +89,6 @@ function clearAll(): void {
       </button>
     </div>
 
-    <!-- Notes -->
     <div class="mt-2.5">
       <p class="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Notes</p>
       <div class="grid grid-cols-2 gap-1.5">
@@ -135,7 +134,6 @@ function clearAll(): void {
       </div>
     </div>
 
-    <!-- Coins -->
     <div class="mt-3">
       <p class="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Coins</p>
       <div class="grid grid-cols-2 gap-1.5">
@@ -181,7 +179,6 @@ function clearAll(): void {
       </div>
     </div>
 
-    <!-- Total -->
     <div
       class="mt-3 flex items-center justify-between border-t border-slate-200 pt-2.5 text-xs font-semibold"
     >

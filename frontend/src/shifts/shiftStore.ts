@@ -175,10 +175,6 @@ export const useShiftStore = defineStore('shifts', () => {
     return shift.opening_float_cents + cashSalesCents
   }
 
-  /**
-   * Blind cash count EOD close: cashier submits `countedCashCents` without seeing expected cash first;
-   * variance is computed deterministically (`counted - expected`) and queued after any offline sales.
-   */
   async function closeActiveShift(
     countedCashCents: number,
     notes: string | null = null,

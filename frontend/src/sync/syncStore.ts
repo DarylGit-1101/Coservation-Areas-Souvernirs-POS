@@ -49,13 +49,11 @@ export const useSyncStore = defineStore('sync', () => {
     lastError.value = null
 
     try {
-      // 1. Always replay queued offline shifts & sales first
       const outboxResult = await flushOutbox(posDb, posApi)
       if (outboxResult.lastError) {
         lastError.value = outboxResult.lastError
       }
 
-      // 2. Refresh catalog delta (or full catalog) and reload reactive Pinia state
       const catalogResult = await syncCatalogFromServer(posDb, posApi, {
         forceFull: options.forceFullCatalog,
       })

@@ -6,6 +6,7 @@ use App\Enums\DeviceType;
 use App\Enums\ShiftStatus;
 use App\Enums\StockMovementReason;
 use App\Enums\UserRole;
+use App\Models\AuditLog;
 use App\Models\Device;
 use App\Models\Product;
 use App\Models\ProductVariant;
@@ -16,6 +17,9 @@ use Database\Seeders\DatabaseSeeder;
 use Filament\Panel;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use LogicException;
 use Tests\TestCase;
 
 class DatabaseSchemaTest extends TestCase
@@ -126,5 +130,43 @@ class DatabaseSchemaTest extends TestCase
         $this->assertTrue($supervisor->canAccessPanel($panel));
         $this->assertFalse($cashier->canAccessPanel($panel));
         $this->assertFalse($inactiveAdmin->canAccessPanel($panel));
+    }
+
+    public function test_audit_logs_and_stock_movements_are_immutable_at_model_and_db_layers(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $audit = AuditLog::query()->create([
+            'id' => (string) Str::uuid(),
+            'event_type' => 'test_event',
+            'payload' => ['ok' => true],
+            'occurred_at' => now(),
+        ]);
+
+        $movement = StockMovement::query()->firstOrFail();
+
+        // Eloquent model guards block updates and deletes
+        $this->assertThrows(fn () => $audit->update(['event_type' => 'tampered']), LogicException::class);
+        $this->assertThrows(fn () => $audit->delete(), LogicException::class);
+        $this->assertThrows(fn () => $movement->update(['quantity_delta' => 999]), LogicException::class);
+        $this->assertThrows(fn () => $movement->delete(), LogicException::class);
+
+        // Database-level triggers block raw query builder updates and deletes
+        $this->assertThrows(
+            fn () => DB::table('audit_logs')->where('id', $audit->id)->update(['event_type' => 'tampered']),
+            QueryException::class,
+        );
+        $this->assertThrows(
+            fn () => DB::table('audit_logs')->where('id', $audit->id)->delete(),
+            QueryException::class,
+        );
+        $this->assertThrows(
+            fn () => DB::table('stock_movements')->where('id', $movement->id)->update(['quantity_delta' => 999]),
+            QueryException::class,
+        );
+        $this->assertThrows(
+            fn () => DB::table('stock_movements')->where('id', $movement->id)->delete(),
+            QueryException::class,
+        );
     }
 }

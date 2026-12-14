@@ -16,10 +16,7 @@ interface WorkingLine {
   tax_rate_bps: number
 }
 
-/**
- * Exact integer Half-Up division for non-negative numerators and positive denominators.
- * Matches App\Services\PricingCalculator::roundHalfUpDiv() identically using BigInt to prevent overflow.
- */
+// Integer half-up division via BigInt; must match App\Services\PricingCalculator::roundHalfUpDiv.
 export function roundHalfUpDiv(numerator: number, denominator: number): number {
   assertSafeInteger(numerator, 'numerator')
   assertSafeInteger(denominator, 'denominator')
@@ -142,10 +139,7 @@ function allocateCartDiscount(
   return allocations
 }
 
-/**
- * Deterministic integer-cent cart & receipt pricing calculator.
- * Must stay 100% in sync with backend App\Services\PricingCalculator and shared/pricing_cases.json.
- */
+// Must stay identical to App\Services\PricingCalculator and shared/pricing_cases.json.
 export function calculatePricing(input: PricingInput): PricingResult {
   const taxMode = assertValidTaxMode(input.tax_mode)
   const defaultTaxRateBps = input.default_tax_rate_bps ?? 0

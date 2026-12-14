@@ -48,7 +48,6 @@ const roleBadge = computed(() => {
   <header
     class="flex h-15 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4"
   >
-    <!-- Brand & Bound Terminal -->
     <div class="flex min-w-0 items-center gap-3">
       <div
         class="flex h-9 min-w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-700 px-2 font-mono text-xs font-bold text-white shadow-2xs"
@@ -68,11 +67,9 @@ const roleBadge = computed(() => {
       </div>
     </div>
 
-    <!-- Actions -->
     <div class="flex items-center gap-2">
       <SyncStatusPill interactive class="hidden sm:inline-flex" />
 
-      <!-- Quick Cashier PIN Switcher -->
       <button
         type="button"
         class="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 py-1 pl-1.5 pr-2.5 text-left transition hover:border-emerald-300 hover:bg-emerald-50/50"

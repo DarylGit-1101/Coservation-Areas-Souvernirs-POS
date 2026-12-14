@@ -121,9 +121,6 @@ export function disconnectReverbEcho(): void {
   }
 }
 
-/**
- * Play crisp audio beep + haptic vibration feedback on scan success or error.
- */
 export function playScanFeedback(kind: 'success' | 'error' = 'success'): void {
   if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
     navigator.vibrate(kind === 'success' ? 60 : [80, 50, 80])

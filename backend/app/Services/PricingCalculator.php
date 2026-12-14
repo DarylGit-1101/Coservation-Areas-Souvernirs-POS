@@ -10,10 +10,7 @@ final class PricingCalculator
 {
     public const BPS_DENOMINATOR = 10000;
 
-    /**
-     * Exact integer Half-Up division for non-negative numerators and positive denominators.
-     * Avoids float precision drift and PHP/JS tie-breaking differences.
-     */
+    // Integer half-up division (avoids float drift and PHP/JS tie-breaking differences).
     public static function roundHalfUpDiv(int $numerator, int $denominator): int
     {
         if ($denominator <= 0) {
@@ -27,44 +24,6 @@ final class PricingCalculator
         return intdiv(2 * $numerator + $denominator, 2 * $denominator);
     }
 
-    /**
-     * Calculate deterministic integer-cent totals for a POS cart/receipt.
-     *
-     * @param array{
-     *   tax_mode: string|TaxMode,
-     *   default_tax_rate_bps: int,
-     *   items: array<int, array{
-     *     unit_price_cents: int,
-     *     quantity: int,
-     *     discount_type?: string|DiscountType|null,
-     *     discount_value?: int,
-     *     tax_rate_bps?: int|null
-     *   }>,
-     *   cart_discount_type?: string|DiscountType|null,
-     *   cart_discount_value?: int,
-     *   donation_cents?: int,
-     *   payments?: array<int, array{
-     *     method: string,
-     *     amount_cents: int,
-     *     tendered_cents?: int|null
-     *   }>
-     * } $input
-     * @return array{
-     *   subtotal_cents: int,
-     *   discount_total_cents: int,
-     *   tax_total_cents: int,
-     *   donation_cents: int,
-     *   grand_total_cents: int,
-     *   paid_total_cents: int,
-     *   change_cents: int,
-     *   lines: array<int, array{
-     *     subtotal_cents: int,
-     *     discount_cents: int,
-     *     tax_cents: int,
-     *     line_total_cents: int
-     *   }>
-     * }
-     */
     public function calculate(array $input): array
     {
         $taxMode = $input['tax_mode'] instanceof TaxMode
@@ -216,12 +175,7 @@ final class PricingCalculator
         return min($discount, $baseCents);
     }
 
-    /**
-     * Proportionally allocate cart discount across positive-net lines with exact remainder on the last eligible line.
-     *
-     * @param  array<int, array{net_before_cart_cents: int}>  $workingLines
-     * @return array<int, int>
-     */
+    // Proportionally allocates cart discount across positive-net lines; remainder lands on the last eligible line.
     private function allocateCartDiscount(array $workingLines, int $totalNetBeforeCart, int $cartDiscountCents): array
     {
         $allocations = array_fill(0, count($workingLines), 0);

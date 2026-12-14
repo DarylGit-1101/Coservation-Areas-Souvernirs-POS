@@ -77,7 +77,6 @@ defineExpose({ focusSearch })
 
 <template>
   <section class="flex min-h-0 flex-col border-r border-slate-200 bg-slate-50/80">
-    <!-- Search & Category Filter Bar -->
     <div class="shrink-0 space-y-2.5 border-b border-slate-200 bg-white px-4 py-3">
       <div class="relative flex items-center">
         <AppIcon
@@ -153,7 +152,6 @@ defineExpose({ focusSearch })
       </div>
     </div>
 
-    <!-- Product Grid -->
     <div class="min-h-0 flex-1 overflow-y-auto p-4">
       <div
         v-if="filteredProducts.length === 0"

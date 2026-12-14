@@ -6,12 +6,24 @@ use App\Enums\StockMovementReason;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use LogicException;
 
 class StockMovement extends Model
 {
     use HasUuids;
 
     public const UPDATED_AT = null;
+
+    protected static function booted(): void
+    {
+        static::updating(function (): never {
+            throw new LogicException('Stock movements are append-only and cannot be updated.');
+        });
+
+        static::deleting(function (): never {
+            throw new LogicException('Stock movements are append-only and cannot be deleted.');
+        });
+    }
 
     protected $fillable = [
         'id',
