@@ -44,7 +44,6 @@ class ShiftSyncController extends Controller
                 $incomingStatus = ShiftStatus::from($shiftData['status']);
 
                 if ($existing !== null) {
-                    // Already closed: idempotent no-op, never mutate closed EOD counts
                     if ($existing->status === ShiftStatus::Closed) {
                         return [
                             'id' => $existing->id,
@@ -53,7 +52,6 @@ class ShiftSyncController extends Controller
                         ];
                     }
 
-                    // Open -> Open: idempotent no-op
                     if ($incomingStatus === ShiftStatus::Open) {
                         return [
                             'id' => $existing->id,
@@ -62,7 +60,6 @@ class ShiftSyncController extends Controller
                         ];
                     }
 
-                    // Open -> Closed transition
                     $expectedCash = $this->calculateExpectedCashCents($existing);
                     $countedCash = isset($shiftData['counted_cash_cents'])
                         ? (int) $shiftData['counted_cash_cents']
@@ -103,7 +100,6 @@ class ShiftSyncController extends Controller
                     ];
                 }
 
-                // New shift (created offline as open or already closed)
                 $openingFloat = (int) $shiftData['opening_float_cents'];
                 $expectedCash = null;
                 $countedCash = isset($shiftData['counted_cash_cents'])

@@ -70,7 +70,6 @@
     'opsz' 20;
 }
 
-/* Print-only thermal receipt layout: hides app chrome during window.print() */
 @media print {
   body * {
     visibility: hidden;

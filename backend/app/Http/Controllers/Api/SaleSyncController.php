@@ -114,7 +114,6 @@ class SaleSyncController extends Controller
 
         foreach ($validated['sales'] as $saleData) {
             $result = DB::transaction(function () use ($saleData, $authUserId, $defaultTaxRateBps): array {
-                // Idempotent retry: never duplicate sale or double-deduct stock
                 $existing = Sale::query()->find($saleData['id']);
                 if ($existing !== null) {
                     return [
@@ -125,7 +124,6 @@ class SaleSyncController extends Controller
                     ];
                 }
 
-                // Server-side verification without mutating the offline receipt snapshot
                 $serverCalc = $this->pricingCalculator->calculate([
                     'tax_mode' => $saleData['tax_mode'],
                     'default_tax_rate_bps' => $defaultTaxRateBps,
@@ -216,7 +214,6 @@ class SaleSyncController extends Controller
                         'line_total_cents' => (int) $itemData['line_total_cents'],
                     ]);
 
-                    // Append-only inventory delta for tracked variants on completed sales
                     if ($saleStatus === SaleStatus::Completed && $variant !== null && ($variant->product?->track_inventory ?? false)) {
                         StockMovement::query()->create([
                             'id' => (string) Str::uuid(),

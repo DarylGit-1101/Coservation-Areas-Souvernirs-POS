@@ -183,7 +183,6 @@ export const useAuthStore = defineStore('auth', () => {
       try {
         await posApi.logout()
       } catch {
-        // Allow local sign-out even if the network or token is unavailable
       }
     }
 

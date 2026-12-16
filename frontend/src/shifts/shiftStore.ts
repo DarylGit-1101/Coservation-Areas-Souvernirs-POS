@@ -64,13 +64,11 @@ export const useShiftStore = defineStore('shifts', () => {
         return localRecord
       }
 
-      // If server reports no open shift, clear any already-synced local open shift
       if (activeShift.value?.synced) {
         await posDb.shifts.update(activeShift.value.id, { status: 'closed' })
         activeShift.value = null
       }
     } catch {
-      // Offline or unreachable: keep local IndexedDB shift state
     }
 
     loaded.value = true

@@ -87,7 +87,6 @@ class PosBootstrapApiTest extends TestCase
         $since = now()->addMinute();
         $this->travelTo($since->copy()->addSeconds(5));
 
-        // Record a stock movement without touching Product or ProductVariant directly
         $magnetVariant = ProductVariant::query()->where('sku', 'MAG-HB-01')->firstOrFail();
         StockMovement::query()->create([
             'product_variant_id' => $magnetVariant->id,
@@ -96,7 +95,6 @@ class PosBootstrapApiTest extends TestCase
             'occurred_at' => now(),
         ]);
 
-        // Deactivate (not soft-delete) another product
         $waterProduct = Product::query()->where('name', 'Mineral Water 500ml')->firstOrFail();
         $waterProduct->update(['is_active' => false]);
 

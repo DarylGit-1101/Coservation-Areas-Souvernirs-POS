@@ -10,7 +10,6 @@ final class PricingCalculator
 {
     public const BPS_DENOMINATOR = 10000;
 
-    // Integer half-up division (avoids float drift and PHP/JS tie-breaking differences).
     public static function roundHalfUpDiv(int $numerator, int $denominator): int
     {
         if ($denominator <= 0) {
@@ -175,7 +174,6 @@ final class PricingCalculator
         return min($discount, $baseCents);
     }
 
-    // Proportionally allocates cart discount across positive-net lines; remainder lands on the last eligible line.
     private function allocateCartDiscount(array $workingLines, int $totalNetBeforeCart, int $cartDiscountCents): array
     {
         $allocations = array_fill(0, count($workingLines), 0);

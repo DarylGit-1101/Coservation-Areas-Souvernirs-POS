@@ -95,7 +95,6 @@ class DeviceApiTest extends TestCase
                 ->count()
         );
 
-        // Duplicate code must fail validation
         $this->actingAs($admin, 'sanctum')
             ->postJson('/api/devices', [
                 'code' => 'REG2',

@@ -27,7 +27,6 @@ export async function syncCatalogFromServer(
 
   const payload = await api.bootstrap(updatedSince)
 
-  // Subtract unsynced local sales so server stock doesn't mask offline deductions.
   const allLocalSales = await db.sales.toArray()
   const unsyncedDeltas = new Map<number, number>()
   for (const sale of allLocalSales) {
@@ -66,7 +65,6 @@ export async function syncCatalogFromServer(
         await db.products.clear()
         await db.variants.clear()
       } else if (productRows.length > 0) {
-        // Remove stale variants belonging to updated products before upserting fresh active variants
         const updatedProductIds = productRows.map((p) => p.id)
         await db.variants.where('product_id').anyOf(updatedProductIds).delete()
       }
@@ -90,7 +88,6 @@ export async function syncCatalogFromServer(
         await db.variants.bulkPut(variantRows)
       }
 
-      // Devices list in bootstrap always represents all active devices
       await db.devices.clear()
       if (payload.devices.length > 0) {
         await db.devices.bulkPut(payload.devices)
@@ -125,7 +122,6 @@ export async function syncCatalogFromServer(
 
 const MAX_SALES_BATCH_SIZE = 50
 
-// Replay outbox in strict seq order; halt on first error to preserve FK and EOD cash order.
 export async function flushOutbox(db: PosDatabase, api: PosApiClient): Promise<FlushOutboxSummary> {
   const queue = await db.outbox.orderBy('seq').toArray()
   if (queue.length === 0) {
@@ -196,7 +192,6 @@ export async function flushOutbox(db: PosDatabase, api: PosApiClient): Promise<F
         await db.transaction('rw', [db.shifts, db.outbox], async () => {
           const localShift = await db.shifts.get(entry.entity_id)
           if (localShift) {
-            // Don't mark an offline-closed shift synced when only its shift_open has flushed.
             const fullySynced = localShift.status === shiftPayload.status
             await db.shifts.put({
               ...localShift,

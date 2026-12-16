@@ -140,21 +140,18 @@ class AuthApiTest extends TestCase
         $cashier = User::query()->where('staff_id', 'CSH01')->firstOrFail();
         $token = $cashier->createToken('REG1')->plainTextToken;
 
-        // Cashier PIN (0000) cannot override
         $this->withToken($token)->postJson('/api/auth/verify-pin', [
             'pin' => '0000',
             'action' => 'void_sale',
             'device_code' => 'REG1',
         ])->assertForbidden();
 
-        // Wrong PIN
         $this->withToken($token)->postJson('/api/auth/verify-pin', [
             'pin' => '9999',
             'action' => 'void_sale',
             'device_code' => 'REG1',
         ])->assertUnauthorized();
 
-        // Supervisor PIN (2345) succeeds
         $this->withToken($token)->postJson('/api/auth/verify-pin', [
             'pin' => '2345',
             'action' => 'void_sale',

@@ -145,13 +145,11 @@ class DatabaseSchemaTest extends TestCase
 
         $movement = StockMovement::query()->firstOrFail();
 
-        // Eloquent model guards block updates and deletes
         $this->assertThrows(fn () => $audit->update(['event_type' => 'tampered']), LogicException::class);
         $this->assertThrows(fn () => $audit->delete(), LogicException::class);
         $this->assertThrows(fn () => $movement->update(['quantity_delta' => 999]), LogicException::class);
         $this->assertThrows(fn () => $movement->delete(), LogicException::class);
 
-        // Database-level triggers block raw query builder updates and deletes
         $this->assertThrows(
             fn () => DB::table('audit_logs')->where('id', $audit->id)->update(['event_type' => 'tampered']),
             QueryException::class,

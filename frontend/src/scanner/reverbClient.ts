@@ -155,6 +155,5 @@ export function playScanFeedback(kind: 'success' | 'error' = 'success'): void {
       void ctx.close()
     }
   } catch {
-    // Ignore audio context errors when browser autoplay blocks un-interacted audio
   }
 }

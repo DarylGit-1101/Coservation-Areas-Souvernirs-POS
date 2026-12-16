@@ -15,7 +15,6 @@ describe('UI primitives & CashDenominationCounter', () => {
       props: { currencyCode: 'MYR' },
     })
 
-    // Increase RM 100 twice (20000) and 50 sen three times (150) => 20150 sen
     await wrapper.get('button[aria-label="Increase RM 100"]').trigger('click')
     await wrapper.get('button[aria-label="Increase RM 100"]').trigger('click')
     await wrapper.get('button[aria-label="Increase 50 sen"]').trigger('click')
@@ -27,7 +26,6 @@ describe('UI primitives & CashDenominationCounter', () => {
     expect(wrapper.text()).toContain('MYR 201.50')
     expect(wrapper.text()).toContain('5 pcs')
 
-    // Reset clears back to 0 sen
     const resetButton = wrapper.findAll('button').find((b) => b.text() === 'Reset')
     expect(resetButton).toBeDefined()
     await resetButton!.trigger('click')

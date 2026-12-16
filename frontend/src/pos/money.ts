@@ -1,5 +1,3 @@
-// Integer minor-unit (cents/sen) helpers — no floating-point arithmetic.
-
 export function assertSafeInteger(value: number, label = 'Monetary value'): void {
   if (!Number.isSafeInteger(value)) {
     throw new RangeError(`${label} must be a safe integer in minor units (got ${String(value)}).`)

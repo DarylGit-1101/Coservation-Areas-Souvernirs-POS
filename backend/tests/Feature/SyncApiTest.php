@@ -34,7 +34,6 @@ class SyncApiTest extends TestCase
         $variant = ProductVariant::query()->where('sku', 'MAG-HB-01')->firstOrFail();
         $shiftId = (string) Str::uuid();
 
-        // 1. Open shift offline as supervisor and sync
         $openPayload = [
             'shifts' => [[
                 'id' => $shiftId,
@@ -50,13 +49,11 @@ class SyncApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('results.0.status', 'created');
 
-        // Retrying open shift is idempotent
         $this->actingAs($supervisor, 'sanctum')
             ->postJson('/api/sync/shifts', $openPayload)
             ->assertOk()
             ->assertJsonPath('results.0.status', 'duplicate');
 
-        // 2. Cashier syncs a cash sale of 2400 cents inside that shift
         $this->actingAs($cashier, 'sanctum')
             ->postJson('/api/sync/sales', [
                 'sales' => [$this->buildSalePayload($device->id, $shiftId, $variant, 2, 2400)],
@@ -64,7 +61,6 @@ class SyncApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('results.0.status', 'created');
 
-        // 3. Supervisor closes shift with blind counted cash of 12500 (100 cents over expected 12400)
         $closePayload = [
             'shifts' => [[
                 'id' => $shiftId,
@@ -85,7 +81,6 @@ class SyncApiTest extends TestCase
             ->assertJsonPath('results.0.shift.counted_cash_cents', 12500)
             ->assertJsonPath('results.0.shift.variance_cents', 100);
 
-        // Retrying close does not mutate the closed shift
         $this->actingAs($supervisor, 'sanctum')
             ->postJson('/api/sync/shifts', $closePayload)
             ->assertOk()
@@ -159,7 +154,6 @@ class SyncApiTest extends TestCase
             ->assertJsonPath('results.0.status', 'created')
             ->assertJsonPath('results.0.sync_discrepancy', false);
 
-        // Retry exact same payload: must not duplicate sale or double-deduct stock
         $this->actingAs($cashier, 'sanctum')
             ->postJson('/api/sync/sales', $payload)
             ->assertOk()
@@ -184,7 +178,6 @@ class SyncApiTest extends TestCase
             'opened_at' => now()->subHour(),
         ]);
 
-        // Real total for 2 * 1200 = 2400, but offline client sent 2399
         $salePayload = $this->buildSalePayload($device->id, $shift->id, $variant, 2, 2399);
 
         $this->actingAs($cashier, 'sanctum')
@@ -194,7 +187,6 @@ class SyncApiTest extends TestCase
             ->assertJsonPath('results.0.sync_discrepancy', true);
 
         $sale = Sale::query()->findOrFail($salePayload['id']);
-        // Receipt total MUST NOT be mutated
         $this->assertSame(2399, $sale->grand_total_cents);
         $this->assertSame(2400, $sale->server_calculated_total_cents);
         $this->assertTrue($sale->sync_discrepancy);
@@ -221,7 +213,6 @@ class SyncApiTest extends TestCase
             'opened_at' => now()->subHour(),
         ]);
 
-        // 100% discounted sale: grand_total_cents = 0, payments = []
         $zeroSalePayload = [
             'id' => (string) Str::uuid(),
             'receipt_number' => 'REG1-COMP01',
@@ -264,7 +255,6 @@ class SyncApiTest extends TestCase
             ->assertJsonPath('results.0.status', 'created')
             ->assertJsonPath('results.0.sync_discrepancy', false);
 
-        // Positive grand_total_cents with empty payments MUST be rejected (422)
         $unpaidPositivePayload = $this->buildSalePayload($device->id, $shift->id, $variant, 1, 1200);
         $unpaidPositivePayload['payments'] = [];
 
@@ -273,7 +263,6 @@ class SyncApiTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['sales.0.payments']);
 
-        // Overlong receipt_number (> 40 chars) MUST fail validation (422) instead of hitting PGSQL truncation
         $overlongReceiptPayload = $this->buildSalePayload($device->id, $shift->id, $variant, 1, 1200);
         $overlongReceiptPayload['receipt_number'] = str_repeat('R', 41);
 

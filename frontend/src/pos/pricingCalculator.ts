@@ -16,7 +16,6 @@ interface WorkingLine {
   tax_rate_bps: number
 }
 
-// Integer half-up division via BigInt; must match App\Services\PricingCalculator::roundHalfUpDiv.
 export function roundHalfUpDiv(numerator: number, denominator: number): number {
   assertSafeInteger(numerator, 'numerator')
   assertSafeInteger(denominator, 'denominator')
@@ -139,7 +138,6 @@ function allocateCartDiscount(
   return allocations
 }
 
-// Must stay identical to App\Services\PricingCalculator and shared/pricing_cases.json.
 export function calculatePricing(input: PricingInput): PricingResult {
   const taxMode = assertValidTaxMode(input.tax_mode)
   const defaultTaxRateBps = input.default_tax_rate_bps ?? 0

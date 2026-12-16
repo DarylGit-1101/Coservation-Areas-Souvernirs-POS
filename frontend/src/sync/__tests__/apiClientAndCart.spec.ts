@@ -121,7 +121,6 @@ describe('useCartStore reactive math & receipt numbers', () => {
     expect(cart.totals.subtotal_cents).toBe(2470)
     expect(cart.totals.grand_total_cents).toBe(2470)
 
-    // Round up 2470 cents (MYR 24.70) to next whole MYR (2500 cents -> +30 cents conservation donation)
     cart.applyRoundUpDonation(100)
     expect(cart.donationCents).toBe(30)
     expect(cart.totals.grand_total_cents).toBe(2500)

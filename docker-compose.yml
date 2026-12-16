@@ -44,7 +44,6 @@ services:
     container_name: pos_scheduler
     command: ["php", "artisan", "schedule:work"]
 
-  # Enable once Laravel Reverb is installed: docker compose --profile reverb up -d
   reverb:
     <<: *backend-common
     container_name: pos_reverb
@@ -103,7 +102,6 @@ services:
     restart: unless-stopped
     ports:
       - "6379:6379"
-    # AOF persistence protects queued jobs across power outages; volatile-lru only evicts TTL keys (cache/sessions)
     command:
       - redis-server
       - --appendonly
