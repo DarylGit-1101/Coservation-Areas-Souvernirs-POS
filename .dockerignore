@@ -1,0 +1,17 @@
+.git
+.vscode
+node_modules
+frontend
+docs
+shared
+.env
+.env.*
+backend/.env
+backend/.env.*
+backend/vendor
+backend/node_modules
+backend/storage/logs/*
+backend/storage/framework/cache/data/*
+backend/storage/framework/sessions/*
+backend/storage/framework/views/*
+backend/bootstrap/cache/*.php

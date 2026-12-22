@@ -1,0 +1,55 @@
+server {
+    listen ${PORT};
+    index index.php index.html;
+    server_name _;
+    root /var/www/backend/public;
+
+    server_tokens off;
+    client_max_body_size 25M;
+
+    error_log /dev/stderr warn;
+    access_log /dev/stdout;
+
+    gzip on;
+    gzip_vary on;
+    gzip_proxied any;
+    gzip_comp_level 5;
+    gzip_min_length 256;
+    gzip_types
+        application/json
+        application/javascript
+        application/xml
+        text/plain
+        text/css
+        text/xml
+        image/svg+xml;
+
+    # Serve static assets directly, falling back to index.php for dynamic routes like /livewire/livewire.js
+    location ~* \.(?:css|js|svg|png|jpg|jpeg|gif|ico|webp|woff2?)$ {
+        expires 30d;
+        add_header Cache-Control "public, immutable";
+        access_log off;
+        try_files $uri /index.php?$query_string;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    location ~ \.php$ {
+        try_files $uri =404;
+        fastcgi_split_path_info ^(.+\.php)(/.+)$;
+        fastcgi_pass 127.0.0.1:9000;
+        fastcgi_index index.php;
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        fastcgi_param PATH_INFO $fastcgi_path_info;
+        fastcgi_buffers 16 16k;
+        fastcgi_buffer_size 32k;
+        fastcgi_read_timeout 60s;
+    }
+
+    location ~ /\.(?!well-known).* {
+        deny all;
+    }
+}
