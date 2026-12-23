@@ -11,7 +11,11 @@ RUN apk add --no-cache \
     zip \
     unzip \
     postgresql-dev \
-    && docker-php-ext-install -j$(nproc) pdo pdo_pgsql bcmath intl pcntl sockets gd zip opcache
+    && apk add --no-cache --virtual .build-deps \
+    linux-headers \
+    $PHPIZE_DEPS \
+    && docker-php-ext-install -j$(nproc) pdo pdo_pgsql bcmath intl pcntl sockets gd zip opcache \
+    && apk del .build-deps
 
 # Production OPcache settings
 ENV OPCACHE_VALIDATE_TIMESTAMPS=0 \
