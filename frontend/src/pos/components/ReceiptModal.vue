@@ -79,8 +79,8 @@ function handlePrint(): void {
           <p class="mt-2 text-[11px] text-slate-500">Receipt: {{ sale.receipt_number }}</p>
           <p class="text-[11px] text-slate-500">{{ formattedDate }}</p>
           <p class="text-[11px] text-slate-500">
-            Register: {{ authStore.boundDevice?.code ?? 'POS' }} • Staff:
-            {{ authStore.user?.staff_id ?? '' }}
+            Register: {{ sale.device_code ?? authStore.boundDevice?.code ?? 'POS' }} • Staff:
+            {{ sale.cashier_staff_id ?? authStore.user?.staff_id ?? '' }}
           </p>
         </div>
 

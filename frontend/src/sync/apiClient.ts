@@ -159,12 +159,16 @@ export interface PosApiClientOptions {
   baseUrl?: string
   getToken?: () => string | null
   fetchImpl?: typeof fetch
+  timeoutMs?: number
 }
+
+const DEFAULT_REQUEST_TIMEOUT_MS = 25_000
 
 export class PosApiClient {
   private readonly baseUrl: string
   private readonly getToken: () => string | null
   private readonly fetchImpl: typeof fetch
+  private readonly timeoutMs: number
 
   constructor(options: PosApiClientOptions = {}) {
     const rawBase =
@@ -174,6 +178,7 @@ export class PosApiClient {
     this.baseUrl = rawBase.replace(/\/+$/, '')
     this.getToken = options.getToken ?? (() => null)
     this.fetchImpl = options.fetchImpl ?? ((...args) => fetch(...args))
+    this.timeoutMs = options.timeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS
   }
 
   async login(staffId: string, password: string, deviceCode?: string): Promise<LoginResponse> {
@@ -275,10 +280,29 @@ export class PosApiClient {
       headers.set('Authorization', `Bearer ${token}`)
     }
 
-    const response = await this.fetchImpl(`${this.baseUrl}${path}`, {
-      ...init,
-      headers,
-    })
+    const controller = init.signal ? null : new AbortController()
+    const timer =
+      controller && this.timeoutMs > 0
+        ? setTimeout(() => controller.abort(), this.timeoutMs)
+        : null
+
+    let response: Response
+    try {
+      response = await this.fetchImpl(`${this.baseUrl}${path}`, {
+        ...init,
+        headers,
+        signal: init.signal ?? controller?.signal,
+      })
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        throw new PosApiError('Request timed out. Check your network connection.', 0)
+      }
+      throw err
+    } finally {
+      if (timer !== null) {
+        clearTimeout(timer)
+      }
+    }
 
     const contentType = response.headers.get('content-type') ?? ''
     const isJson = contentType.includes('application/json')

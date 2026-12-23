@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/pos/authStore'
 import { useCartStore } from '@/pos/cartStore'
 import { useCatalogStore, type ProductWithVariants } from '@/pos/catalogStore'
+import CustomItemModal from '@/pos/components/CustomItemModal.vue'
 import DiscountModal, { type DiscountTarget } from '@/pos/components/DiscountModal.vue'
+import ParkedCartsModal from '@/pos/components/ParkedCartsModal.vue'
 import PaymentModal from '@/pos/components/PaymentModal.vue'
 import PinSwitchModal from '@/pos/components/PinSwitchModal.vue'
 import PosCartPanel from '@/pos/components/PosCartPanel.vue'
@@ -14,6 +16,7 @@ import PosTopBar from '@/pos/components/PosTopBar.vue'
 import ReceiptModal from '@/pos/components/ReceiptModal.vue'
 import VariantPickerModal from '@/pos/components/VariantPickerModal.vue'
 import { formatBps, formatMoney } from '@/pos/money'
+import { useHardwareScanner } from '@/scanner/useHardwareScanner'
 import type { LocalSaleRecord, ParkedCartLine, VariantRecord } from '@/sync/db'
 import AppIcon from '@/ui/AppIcon.vue'
 import { useToast } from '@/ui/useToast'
@@ -26,9 +29,39 @@ const toast = useToast()
 
 const showPinSwitch = ref(false)
 const showPaymentModal = ref(false)
+const showCustomItemModal = ref(false)
+const showParkedCartsModal = ref(false)
 const activeReceiptSale = ref<LocalSaleRecord | null>(null)
 const variantPickerProduct = ref<ProductWithVariants | null>(null)
 const discountTarget = ref<DiscountTarget | null>(null)
+
+const hasActiveModal = computed(
+  () =>
+    showPinSwitch.value ||
+    showPaymentModal.value ||
+    showCustomItemModal.value ||
+    showParkedCartsModal.value ||
+    activeReceiptSale.value !== null ||
+    variantPickerProduct.value !== null ||
+    discountTarget.value !== null,
+)
+
+onMounted(() => {
+  void cartStore.loadParkedCarts()
+})
+
+useHardwareScanner(
+  (barcode) => {
+    const match = catalogStore.findByBarcodeOrSku(barcode)
+    if (!match) {
+      toast.error(`Barcode not found: ${barcode}`)
+      return
+    }
+    cartStore.addVariant(match.variant, match.product, 1)
+    toast.success(`Added ${match.product.name}`)
+  },
+  () => !hasActiveModal.value,
+)
 
 const currencyCode = computed(() => catalogStore.shopSettings.currency_code || 'MYR')
 
@@ -111,38 +144,71 @@ async function handleSignOut(): Promise<void> {
         @reprint-last="handleReprintLastReceipt"
         @open-line-discount="handleOpenLineDiscount"
       >
-        <template v-if="!cartStore.isEmpty" #tools>
-          <div class="flex items-center gap-2">
-            <button
-              type="button"
-              class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition"
-              :class="
-                activeCartDiscountLabel
-                  ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
-                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-              "
-              @click="discountTarget = { scope: 'cart' }"
-            >
-              <AppIcon name="percent" size="sm" />
-              <span>
-                {{
-                  activeCartDiscountLabel
-                    ? `Cart Discount ${activeCartDiscountLabel}`
-                    : 'Add Discount'
-                }}
-              </span>
-            </button>
+        <template #tools>
+          <div class="space-y-2">
+            <div class="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                @click="showCustomItemModal = true"
+              >
+                <AppIcon name="add_circle" size="sm" />
+                <span>Custom Item</span>
+              </button>
 
-            <button
-              v-if="activeCartDiscountLabel"
-              type="button"
-              class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-rose-200 text-rose-600 transition hover:bg-rose-50"
-              aria-label="Remove cart discount"
-              title="Remove cart discount"
-              @click="cartStore.setCartDiscount(null, 0)"
-            >
-              <AppIcon name="close" size="sm" />
-            </button>
+              <button
+                type="button"
+                class="inline-flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition"
+                :class="
+                  cartStore.parkedCarts.length > 0
+                    ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                "
+                @click="showParkedCartsModal = true"
+              >
+                <AppIcon name="pause_circle" size="sm" />
+                <span>
+                  {{
+                    cartStore.parkedCarts.length > 0
+                      ? `Parked (${cartStore.parkedCarts.length})`
+                      : 'Park Cart'
+                  }}
+                </span>
+              </button>
+            </div>
+
+            <div v-if="!cartStore.isEmpty" class="flex items-center gap-2">
+              <button
+                type="button"
+                class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition"
+                :class="
+                  activeCartDiscountLabel
+                    ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                "
+                @click="discountTarget = { scope: 'cart' }"
+              >
+                <AppIcon name="percent" size="sm" />
+                <span>
+                  {{
+                    activeCartDiscountLabel
+                      ? `Cart Discount ${activeCartDiscountLabel}`
+                      : 'Add Discount'
+                  }}
+                </span>
+              </button>
+
+              <button
+                v-if="activeCartDiscountLabel"
+                type="button"
+                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-rose-200 text-rose-600 transition hover:bg-rose-50"
+                aria-label="Remove cart discount"
+                title="Remove cart discount"
+                @click="cartStore.setCartDiscount(null, 0)"
+              >
+                <AppIcon name="close" size="sm" />
+              </button>
+            </div>
           </div>
         </template>
       </PosCartPanel>
@@ -178,6 +244,19 @@ async function handleSignOut(): Promise<void> {
       v-if="showPinSwitch"
       @close="showPinSwitch = false"
       @switched="handleSwitchedCashier"
+    />
+
+    <CustomItemModal
+      v-if="showCustomItemModal"
+      @close="showCustomItemModal = false"
+      @added="(name) => toast.success(`Added ${name}`)"
+    />
+
+    <ParkedCartsModal
+      v-if="showParkedCartsModal"
+      @close="showParkedCartsModal = false"
+      @parked="(label) => toast.success(`Parked: ${label}`)"
+      @resumed="(label) => toast.success(`Resumed: ${label}`)"
     />
   </div>
 </template>

@@ -5,7 +5,7 @@ import { useAuthStore } from '@/pos/authStore'
 import { useCartStore } from '@/pos/cartStore'
 import { useCatalogStore } from '@/pos/catalogStore'
 import { centsToDecimal, decimalToCents, formatBps, formatMoney } from '@/pos/money'
-import { BPS_DENOMINATOR, roundHalfUpDiv } from '@/pos/pricingCalculator'
+import { BPS_DENOMINATOR, mulRoundHalfUpDiv } from '@/pos/pricingCalculator'
 import type { DiscountType } from '@/pos/types'
 import type { ParkedCartLine } from '@/sync/db'
 import AppIcon from '@/ui/AppIcon.vue'
@@ -61,7 +61,7 @@ function computeDiscount(base: number, type: DiscountType, value: number): numbe
   if (value <= 0 || base <= 0) return 0
   return type === 'fixed'
     ? Math.min(value, base)
-    : Math.min(roundHalfUpDiv(base * value, BPS_DENOMINATOR), base)
+    : Math.min(mulRoundHalfUpDiv(base, value, BPS_DENOMINATOR), base)
 }
 
 const discountType = ref<DiscountType>(currentType.value ?? 'percent')
@@ -281,7 +281,7 @@ async function handleVerifyPin(): Promise<void> {
         </div>
       </dl>
 
-      <BaseAlert v-if="errorMessage" variant="error">{{ errorMessage }}</BaseAlert>
+      <BaseAlert v-if="errorMessage" tone="error">{{ errorMessage }}</BaseAlert>
     </div>
 
     <div v-else class="space-y-4 p-5">
@@ -308,7 +308,7 @@ async function handleVerifyPin(): Promise<void> {
         />
       </div>
 
-      <BaseAlert v-if="errorMessage" variant="error">{{ errorMessage }}</BaseAlert>
+      <BaseAlert v-if="errorMessage" tone="error">{{ errorMessage }}</BaseAlert>
     </div>
 
     <template #footer>

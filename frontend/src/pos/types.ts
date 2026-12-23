@@ -1,4 +1,4 @@
-export type TaxMode = 'inclusive' | 'exclusive'
+export type TaxMode = 'inclusive' | 'exclusive' | 'none'
 
 export type DiscountType = 'fixed' | 'percent'
 

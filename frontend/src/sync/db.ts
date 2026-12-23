@@ -152,6 +152,8 @@ export interface LocalSaleRecord {
   payments: LocalPaymentRecord[]
   synced: boolean
   sync_discrepancy: boolean
+  cashier_staff_id?: string
+  device_code?: string
 }
 
 export type OutboxEventType = 'shift_open' | 'sale_create' | 'shift_close'

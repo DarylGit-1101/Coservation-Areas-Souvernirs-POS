@@ -408,6 +408,49 @@
           }
         ]
       }
+    },
+    {
+      "name": "tax_mode_none_ignores_non_zero_tax_rate",
+      "input": {
+        "tax_mode": "none",
+        "default_tax_rate_bps": 600,
+        "items": [
+          {
+            "unit_price_cents": 1250,
+            "quantity": 2,
+            "discount_type": null,
+            "discount_value": 0,
+            "tax_rate_bps": 800
+          }
+        ],
+        "cart_discount_type": null,
+        "cart_discount_value": 0,
+        "donation_cents": 0,
+        "payments": [
+          {
+            "method": "cash",
+            "amount_cents": 2500,
+            "tendered_cents": 3000
+          }
+        ]
+      },
+      "expected": {
+        "subtotal_cents": 2500,
+        "discount_total_cents": 0,
+        "tax_total_cents": 0,
+        "donation_cents": 0,
+        "grand_total_cents": 2500,
+        "paid_total_cents": 2500,
+        "change_cents": 500,
+        "lines": [
+          {
+            "subtotal_cents": 2500,
+            "discount_cents": 0,
+            "tax_cents": 0,
+            "line_total_cents": 2500
+          }
+        ]
+      }
     }
   ]
 }

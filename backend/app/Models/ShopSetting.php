@@ -3,10 +3,16 @@
 namespace App\Models;
 
 use App\Enums\TaxMode;
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Model;
 
 class ShopSetting extends Model
 {
+    protected static function booted(): void
+    {
+        static::saved(fn () => Money::clearCurrencyCache());
+        static::deleted(fn () => Money::clearCurrencyCache());
+    }
     protected $fillable = [
         'shop_name',
         'currency_code',

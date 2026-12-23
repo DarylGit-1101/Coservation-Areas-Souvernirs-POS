@@ -7,9 +7,16 @@ use InvalidArgumentException;
 
 final class Money
 {
+    private static ?string $cachedCurrencyCode = null;
+
     public static function currencyCode(): string
     {
-        return ShopSetting::current()?->currency_code ?? 'MYR';
+        return self::$cachedCurrencyCode ??= (ShopSetting::current()?->currency_code ?? 'MYR');
+    }
+
+    public static function clearCurrencyCache(): void
+    {
+        self::$cachedCurrencyCode = null;
     }
 
     public static function format(?int $cents, ?string $currency = null): string

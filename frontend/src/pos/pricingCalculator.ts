@@ -37,7 +37,7 @@ export function roundHalfUpDiv(numerator: number, denominator: number): number {
   return result
 }
 
-function mulRoundHalfUpDiv(factorA: number, factorB: number, denominator: number): number {
+export function mulRoundHalfUpDiv(factorA: number, factorB: number, denominator: number): number {
   assertSafeInteger(factorA, 'factorA')
   assertSafeInteger(factorB, 'factorB')
   assertSafeInteger(denominator, 'denominator')
@@ -60,7 +60,7 @@ function mulRoundHalfUpDiv(factorA: number, factorB: number, denominator: number
 }
 
 function assertValidTaxMode(mode: string): TaxMode {
-  if (mode === 'inclusive' || mode === 'exclusive') {
+  if (mode === 'inclusive' || mode === 'exclusive' || mode === 'none') {
     return mode
   }
   throw new Error(`Invalid tax mode: ${mode}`)
@@ -220,7 +220,7 @@ export function calculatePricing(input: PricingInput): PricingResult {
     const taxRateBps = line.tax_rate_bps
 
     let taxCents = 0
-    if (taxRateBps > 0 && taxableCents > 0) {
+    if (taxMode !== 'none' && taxRateBps > 0 && taxableCents > 0) {
       if (taxMode === 'inclusive') {
         taxCents = mulRoundHalfUpDiv(taxableCents, taxRateBps, BPS_DENOMINATOR + taxRateBps)
       } else {
@@ -228,7 +228,7 @@ export function calculatePricing(input: PricingInput): PricingResult {
       }
     }
 
-    const lineTotalCents = taxMode === 'inclusive' ? taxableCents : taxableCents + taxCents
+    const lineTotalCents = taxMode === 'exclusive' ? taxableCents + taxCents : taxableCents
 
     lines.push({
       subtotal_cents: line.subtotal_cents,

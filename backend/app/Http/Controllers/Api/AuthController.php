@@ -66,8 +66,10 @@ class AuthController extends Controller
             'device_code' => ['required', 'string'],
         ]);
 
+        $deviceCode = strtoupper(trim($data['device_code']));
+
         $device = Device::query()
-            ->where('code', $data['device_code'])
+            ->where('code', $deviceCode)
             ->where('is_active', true)
             ->first();
 
@@ -120,8 +122,9 @@ class AuthController extends Controller
 
         $device = null;
         if (! empty($data['device_code'])) {
+            $deviceCode = strtoupper(trim($data['device_code']));
             $device = Device::query()
-                ->where('code', $data['device_code'])
+                ->where('code', $deviceCode)
                 ->where('is_active', true)
                 ->first();
         }

@@ -22,6 +22,7 @@ const emit = defineEmits<{
 
 const cartStore = useCartStore()
 const catalogStore = useCatalogStore()
+const initialDonationCents = cartStore.donationCents
 
 interface AppliedTender extends CheckoutTenderDraft {
   id: string
@@ -45,15 +46,19 @@ const remainingDueCents = computed(() =>
   Math.max(0, grandTotalCents.value - appliedTotalCents.value),
 )
 
-const totalTenderedCashCents = computed(() =>
-  appliedTenders.value.reduce((sum, t) => sum + (t.tendered_cents ?? t.amount_cents), 0),
+const overAppliedCents = computed(() =>
+  Math.max(0, appliedTotalCents.value - grandTotalCents.value),
 )
 
 const changeDueCents = computed(() => {
-  if (appliedTotalCents.value < grandTotalCents.value) {
+  if (appliedTotalCents.value < grandTotalCents.value || overAppliedCents.value > 0) {
     return 0
   }
-  return Math.max(0, totalTenderedCashCents.value - grandTotalCents.value)
+  return appliedTenders.value.reduce((sum, t) => {
+    if (t.method !== 'cash') return sum
+    const tendered = t.tendered_cents ?? t.amount_cents
+    return sum + Math.max(0, tendered - t.amount_cents)
+  }, 0)
 })
 
 const quickCashOptions = computed(() => suggestQuickCashTenders(remainingDueCents.value))
@@ -61,7 +66,8 @@ const quickCashOptions = computed(() => suggestQuickCashTenders(remainingDueCent
 const canComplete = computed(
   () =>
     !submitting.value &&
-    (grandTotalCents.value === 0 || appliedTotalCents.value >= grandTotalCents.value),
+    overAppliedCents.value === 0 &&
+    (grandTotalCents.value === 0 || appliedTotalCents.value === grandTotalCents.value),
 )
 
 const paymentMethods: { id: PaymentMethod; label: string; icon: string }[] = [
@@ -158,6 +164,11 @@ function setPresetDonation(cents: number): void {
   cartStore.setDonation(cartStore.donationCents === cents ? 0 : cents)
 }
 
+function handleCancel(): void {
+  cartStore.setDonation(initialDonationCents)
+  emit('close')
+}
+
 async function handleCompleteSale(): Promise<void> {
   if (!canComplete.value) {
     return
@@ -188,7 +199,7 @@ async function handleCompleteSale(): Promise<void> {
     title="Checkout & Payment"
     :subtitle="`${cartStore.itemCount} item(s) • Cash, Card, QR & Split Tender`"
     max-width="2xl"
-    @close="emit('close')"
+    @close="handleCancel"
   >
     <div class="grid grid-cols-1 md:grid-cols-[248px_1fr]">
       <div
@@ -403,7 +414,11 @@ async function handleCompleteSale(): Promise<void> {
           </form>
         </div>
 
-        <BaseAlert v-if="errorMessage" tone="error">
+        <BaseAlert v-if="overAppliedCents > 0" tone="error">
+          Applied payments exceed the updated total by
+          {{ formatMoney(overAppliedCents, currencyCode) }}. Remove a payment or adjust donation.
+        </BaseAlert>
+        <BaseAlert v-else-if="errorMessage" tone="error">
           {{ errorMessage }}
         </BaseAlert>
       </div>
@@ -414,7 +429,7 @@ async function handleCompleteSale(): Promise<void> {
         <button
           type="button"
           class="rounded-xl border border-slate-300 px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-          @click="emit('close')"
+          @click="handleCancel"
         >
           Cancel
         </button>

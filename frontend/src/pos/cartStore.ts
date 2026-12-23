@@ -248,6 +248,11 @@ export const useCartStore = defineStore('cart', () => {
     await loadParkedCarts()
   }
 
+  async function deleteParkedCart(parkedId: string): Promise<void> {
+    await posDb.parked_carts.delete(parkedId)
+    await loadParkedCarts()
+  }
+
   async function completeCheckout(tenders: CheckoutTenderDraft[]): Promise<LocalSaleRecord> {
     if (lines.value.length === 0) {
       throw new Error('Cannot checkout an empty cart.')
@@ -367,6 +372,8 @@ export const useCartStore = defineStore('cart', () => {
       ...syncPayload,
       synced: false,
       sync_discrepancy: false,
+      cashier_staff_id: authStore.user.staff_id,
+      device_code: authStore.device.code,
     }
 
     await posDb.transaction('rw', [posDb.sales, posDb.variants, posDb.outbox], async () => {
@@ -433,6 +440,7 @@ export const useCartStore = defineStore('cart', () => {
     loadParkedCarts,
     parkCurrentCart,
     resumeParkedCart,
+    deleteParkedCart,
     completeCheckout,
   }
 })

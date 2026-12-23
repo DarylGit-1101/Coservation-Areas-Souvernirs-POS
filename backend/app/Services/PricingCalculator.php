@@ -97,7 +97,7 @@ final class PricingCalculator
             $taxableCents = $line['subtotal_cents'] - $totalLineDiscount;
             $taxRateBps = $line['tax_rate_bps'];
 
-            if ($taxRateBps === 0 || $taxableCents === 0) {
+            if ($taxMode === TaxMode::None || $taxRateBps === 0 || $taxableCents === 0) {
                 $taxCents = 0;
             } elseif ($taxMode === TaxMode::Inclusive) {
                 $taxCents = self::roundHalfUpDiv($taxableCents * $taxRateBps, self::BPS_DENOMINATOR + $taxRateBps);
@@ -105,9 +105,9 @@ final class PricingCalculator
                 $taxCents = self::roundHalfUpDiv($taxableCents * $taxRateBps, self::BPS_DENOMINATOR);
             }
 
-            $lineTotalCents = $taxMode === TaxMode::Inclusive
-                ? $taxableCents
-                : $taxableCents + $taxCents;
+            $lineTotalCents = $taxMode === TaxMode::Exclusive
+                ? $taxableCents + $taxCents
+                : $taxableCents;
 
             $lines[] = [
                 'subtotal_cents' => $line['subtotal_cents'],
